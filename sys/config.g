@@ -1,17 +1,25 @@
 ; Configuration file for RepRapFirmware on Duet 3 Mini 5+ Ethernet
 ; executed by the firmware on start-up
 ;
+; DRAGONBURNER / STEALTHCHANGER, single tool. Full description: sys/ARQUITECTURA.md
+;   Toolboard: Fly-SHT36 Max V3 on CAN address 124, RRF 3.7 firmware
+;   Extruder: Sherpa Micro, hotend: TZ-E3 3.0
+;   Probe K0 = TAP (optical, nozzle touches the bed): Z homing and gantry levelling
+;   Probe K1 = onboard LDC1612 eddy current coil: fast bed mesh, calibrated against the TAP zero (sys/mesh.g)
 
 ; General
 G90                                                                 ; absolute coordinates
 M83                                                                 ; relative extruder moves
 M550 P"Hacedor"                                                     ; set hostname
 
-; Wait a moment for the CAN expansion boards to become available
+; Wait for the CAN toolboard (124) to start. The RP2040-based SHT36 can take longer than 2 s after
+; power-on; without this its lines below fail with timeouts (no heater, fans, LEDs or probe).
 G4 S2
+while #boards < 2 && iterations < 16
+    G4 P500                                                         ; wait up to 8 s more
 
 ; Accelerometers
-M955 P0 C"121.i2c.lis" I20                                          ; configure accelerometer on board #121
+M955 P0 C"124.spi.cs.acc+int.acc" I10                               ; SHT36 Max V3 accelerometer (RRF 3.7 syntax). VERIFY orientation (I) before input shaping
 
 ; Smart Drivers
 M569 P0.0 S0 D3 V0                                                  ; driver 0.0 goes backwards (Z axis)
@@ -20,7 +28,7 @@ M569 P0.2 S1 D3 V0                                                  ; driver 0.2
 M569 P0.3 S0 D3 V0                                                  ; driver 0.3 goes backwards (Z axis)
 M569 P0.5 S1 D3 V0                                                  ; driver 0.5 goes forwards (X axis)
 M569 P0.6 S0 D3 V0                                                  ; driver 0.6 goes backwards (Y axis)
-M569 P121.0 S0 D3 V0                                                ; driver 121.0 goes backwards (extruder 0)
+M569 P124.0 S1 D3 V0                                                ; extruder (Sherpa Micro) on toolboard 124
 
 ; Axes
 M584 X0.5 Y0.6 Z0.0:0.1:0.2:0.3                                     ; set axis mapping
@@ -33,10 +41,10 @@ M203 X11400 Y11400 Z1200                                            ; set maximu
 M201 X5500 Y5500 Z1000                                              ; set accelerations (mm/s^2)
 
 ; Extruders
-M584 E121.0                                                         ; set extruder mapping
+M584 E124.0                                                         ; extruder on toolboard 124
 M350 E16 I1                                                         ; configure microstepping with interpolation
-M906 E650                                                           ; set extruder driver currents
-M92 E726                                                            ; configure steps per mm
+M906 E650                                                           ; extruder current
+M92 E572                                                            ; extruder steps, calibrated 2026-12-07 (100 mm test)
 M566 E150                                                           ; set maximum instantaneous speed changes (mm/min)
 M203 E2400                                                          ; set maximum speeds (mm/min)
 M201 E1000                                                          ; set accelerations (mm/s^2)
@@ -46,43 +54,50 @@ M669 K1                                                             ; configure 
 M671 X350:-50:350:-50 Y350:350:-50:-50 S10                          ; z stepper position
 
 ; Probes
-M558 K0 P8 C"121.io1.in" H5 F2000:75 T10000                         ; configure unfiltered digital probe via slot #0
-G31 P500 X0 Y25 Z1.25                                               ; set Z probe trigger value, offset and trigger height (offset macro value: Z)
+; K0: TAP. Input reads 0 at rest and 1 when the nozzle lifts the toolhead (a loose cable reads as triggered).
+M558 K0 P8 C"^124.io1.in" H7 F500:150 T18000 A2 S0.05               ; TAP: 2 touches, one fast and one slow
+G31 K0 P500 X0 Y0 Z-0.94                                            ; measured with the "Probe Offset" macros; config-override.g (M500 P31) takes priority
+; K1: eddy current coil on the SHT36. Its height curve is recalibrated against TAP before every mesh (sys/mesh.g).
+M558 K1 P11 C"124.i2c.ldc1612" H5 F36000 T36000                     ; scanning Z probe
+G31 K1 X-25 Y10 Z4                                                  ; coil 25 mm to -X, 10 mm to +Y of the nozzle; scan height 4 mm (lower reads 999999)
+M308 S10 Y"thermistor" P"124.temp1" A"SZP coil" T100000 B4092       ; thermistor on the scanning coil PCB
+; Drive level of the coil: run the macro "Probe Offset/Eddy Drive Level" once, then paste its M558.2 line here
+M558.2 K1 S14 R219547                                               ; coil drive level and offset (tested 2026-12-07: valid from 3 mm up)
 
 ; Endstops
 M574 Y2 P"!io0.in" S1                                               ; configure Y axis endstop
 M574 X2 P"!io1.in" S1                                               ; configure X axis endstop
-M574 Z1 S2                                                          ; configure Z axis endstop
+M574 Z1 S2                                                          ; Z homes with probe K0 (TAP)
 
 ; Sensors
 M308 S0 P"temp0" Y"thermistor" A"Heated Bed" T100000 B4725 C7.06e-8 ; configure sensor #0
-M308 S1 P"121.temp0" Y"thermistor" A"Nozzle" T100000 B4725 C7.06e-8 ; configure sensor #1
+M308 S1 P"124.temp0" Y"thermistor" A"Nozzle" T100000 B4725 C7.06e-8 ; TZ-E3 3.0 thermistor (ATC 104NT). PT1000 jumper must be OFF
 M308 S2 Y"mcu-temp" A"MCU"                                          ; configure sensor #2 (internal MCU temp)
 M308 S3 Y"drivers" A"Drivers"                                       ; configure sensor #3 (internal TMC driver temp)
 
 ; Heaters
 M950 H0 C"out0" T0                                                  ; create heater #0
 M143 H0 P0 T0 C0 S125 A0                                            ; configure heater monitor #0 for heater #0
-M307 H0 R0.669 K0.424:0.000 D3.84 E1.35 S1.00 B0                                   ; configure model of heater #0
-M950 H1 C"121.out0" T1                                              ; create heater #1
+M307 H0 R0.669 K0.424:0.000 D3.84 E1.35 S1.00 B0                    ; configure model of heater #0
+M950 H1 C"124.out0" T1                                              ; TZ-E3 3.0 heater on the SHT36 10 A output
 M143 H1 P0 T1 C0 S285 A0                                            ; configure heater monitor #0 for heater #1
-M307 H1 R2.584 K0.477:0.000 D1.75 E1.35 S1.00 B0 V24.0                                   ; configure model of heater #1
+M307 H1 R9.076 K1.767:0.153 D0.47 E1.35 S1.00 B0                    ; TZ-E3 3.0, tuned 2026-12-07 with M303 T0 S250
 
 ; Heated beds
 M140 P0 H0                                                          ; configure heated bed #0
 
 ; Fans & LEDs
-M950 F0 C"121.out1"                                                 ; create fan #0
-M106 P0 C"Print Fan" S0 L0 X0.9 B0.1                                ; configure fan #0 and name it
+M950 F0 C"124.out2" Q250                                            ; part cooling fans (both Dragonburner blowers on out2)
+M106 P0 C"Part Fans" S0 L0                                          ; configure fan #0 and name it
 
-M950 F1 C"121.out2" Q250                                            ; create fan #1
-M106 P1 C"Hotend Fan" S0 B0.1 H1 T60 X0.9                           ; configure fan #1 and name it
+M950 F1 C"124.out1" Q250                                            ; heatbreak fan
+M106 P1 C"Heatbreak Fan" S0 B0.1 H1 T50 X1                          ; thermostatic: on at full speed when the nozzle is above 50 C
 
 M950 F2 C"out5" Q250                                                ; create 'fan' #2 for LED strip
 M106 P2 C"LED Strip" S0                                             ; name it so it shows as a brightness slider in DWC (Default off)
 
 M950 F3 C"out6" Q250                                                ; fan #3: board fan + Pi fan on the same output
-M106 P3 C"Board & Pi Fan" H2:3 T35:55 X1                          ; thermostatic on MCU+drivers (35-55 C); daemon.g adds Raspberry Pi cooling
+M106 P3 C"Board & Pi Fan" H2:3 T35:55 X1                            ; thermostatic on MCU+drivers (35-55 C); daemon.g adds Raspberry Pi cooling
 
 ; Tools
 M563 P0 D0 H1 F0                                                    ; create tool #0
@@ -91,17 +106,21 @@ M570 H1 P4 T15
 
 ; Miscellaneous
 M501                                                                ; load saved parameters from non-volatile memory
-;M911 S0                                                             ; Disable automatic power-loss state saving
 T0                                                                  ; select first tool
-M950 E0 C"121.io0.out" T2 U3                                        ; configure LED strip #0 (RGBW)
-M591 P7 C"121.io2.in" S1 L7 E20 D0                                  ; filament monitor connected to E0 endstop
-M557 X25:275 Y25:275 S50                                            ; define grid for mesh bed compensation
+; Neopixels: none connected for now. To enable a strip, uncomment its M950 line and set global.ledCount
+;M950 E0 C"124.rgbled" T2 U3                                        ; Dragonburner Neopixels (3 x RGBW)
+;M950 E0 C"io3.out" T2 U25                                          ; 25-LED RGBW strip on IO_3 (ledCount = 25)
+if !exists(global.ledCount)
+    global ledCount = 0                                             ; LEDs on strip 0 (0 = none), used by sys/lib/led.g
+
+; Filament monitor: not installed on the new carriage. When fitted, set global.filamentSensor = true
+; and update the pin in sys/lib/filament_sensor.g (e.g. "124.io2.in")
+if !exists(global.filamentSensor)
+    global filamentSensor = false
+;M591 P7 C"124.io2.in" S1 L7 E20 D0                                 ; filament monitor (disabled)
+M557 X25:275 Y25:275 S25                                            ; mesh grid, 11 x 11 points (fast with the scanning probe)
 M207 S0.8                                                           ; retraction
-M572 D0 S0.04                                                       ; pressure advance
-;M556 S100 X-0.2 Y-0.2 Z-0.05                                        ; Skew conpensation (Squareness)
+M572 D0 S0.04                                                       ; default pressure advance (recalibrate)
+M556 S100 X-0.25 Y-0.402 Z-0.15                                     ; skew compensation (frame squareness, same for every filament)
 M929 P"log.log" S1                                                  ; log to log.log (S0=off,S1=WARN,S2=INFO,S3=DEBUG; keep low to spare the SD card)
-;M98 P"/macros/Leds On"                                              ; All leds on
-;M98 P"truelevel.g"                                                  ; do NOT auto-level on startup (safety first)
-M593 P"zvd" F60                                                     ; input shaping
-;M452 C"io2.out" R255 F200                                           ; Enable Laser mode, on out6, with max intensity being 255, and a PWM frequency of 200
-M451                                                                ; set printer mode
+M593 P"zvd" F60                                                     ; input shaping (values from the old carriage: re-measure)

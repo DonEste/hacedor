@@ -1,2 +1,2 @@
-; filaments/PETG/unload.g
-M98 P"/sys/lib/filament_unload.g" T160
+; filaments/PETG/unload.g - unloads at the normal print temperature
+M98 P"/sys/lib/filament_unload.g" T250

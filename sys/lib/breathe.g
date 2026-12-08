@@ -14,6 +14,7 @@ var delay = exists(param.W) ? param.W : 200
 var brightness = 0
 var direction = var.rise
 var start = state.upTime
+var leds = exists(global.ledCount) ? global.ledCount : 0
 
 while heat.heaters[var.heater].current < param.T - 2
     if heat.heaters[var.heater].state == "fault" || state.upTime - var.start > 600
@@ -26,6 +27,6 @@ while heat.heaters[var.heater].current < param.T - 2
         set var.direction = -var.fall
     elif var.brightness <= 0
         set var.direction = var.rise
-    M150 E0 R{var.brightness} U{floor(var.brightness * 0.47)} B0 W0 S1 F1   ; Logo: pulse orange
-    M150 E0 R150 U150 B150 W150 S2 F0                                       ; Nozzle: steady warm white
+    if var.leds > 0
+        M150 E0 R{var.brightness} U{floor(var.brightness * 0.47)} B0 W0 P255 S{var.leds} F0   ; whole strip: pulse orange
     G4 P{var.delay}
