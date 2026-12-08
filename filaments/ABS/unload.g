@@ -1,2 +1,2 @@
-; filaments/ABS/unload.g
-M98 P"/sys/lib/filament_unload.g" T160
+; filaments/ABS/unload.g - unloads at the normal print temperature
+M98 P"/sys/lib/filament_unload.g" T250

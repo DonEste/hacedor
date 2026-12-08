@@ -1,0 +1,65 @@
+; Eddy Levelling Test - can the eddy probe (K1) level the gantry instead of TAP (K0)?
+; It only measures: no Z motor is adjusted on its own except by the normal TAP levelling at the start.
+; Run it with the printer idle, the bed at print temperature if possible, and watch it.
+
+if job.duration != null
+    abort "Eddy test: not during a print"
+if heat.heaters[1].current > 180
+    abort "Eddy test: nozzle above 180 C, let it cool first"
+
+G28
+M98 P"truelevel_tap.g"                   ; reference: gantry levelled with TAP
+G28 Z                                    ; fresh Z zero with TAP
+
+; calibrate the eddy probe at the bed centre (same as mesh.g)
+G29 S2
+G90
+G1 Z6 F600
+G1 X{150 - sensors.probes[1].offsets[0]} Y{150 - sensors.probes[1].offsets[1]} F8000
+M558.1 K1 S0.8
+if result != 0
+    abort "Eddy test: calibration failed"
+
+M558 K1 H5 F300                          ; slow probing for G30 (restored at the end)
+G1 Z9 F600
+
+M291 S3 R"Eddy test" P"First probe with the coil, at the centre. It must STOP about 4 mm above the bed. Keep a hand near the emergency stop. Press OK."
+echo "--- centre, expected stop height about 4.00"
+G30 K1 S-1
+if result != 0
+    abort "Eddy test: the coil probe failed at the centre"
+G1 Z9 F600
+M291 S3 R"Eddy test" P"Did the nozzle stop about 4 mm above the bed? OK to continue with the corners, Cancel to stop."
+
+M558 K0 H{5 - sensors.probes[0].triggerHeight}
+
+echo "--- corners with TAP (reference)"
+G30 K0 P0 X270 Y270 Z-99999
+G30 K0 P1 X30 Y270 Z-99999
+G30 K0 P2 X270 Y30 Z-99999
+G30 K0 P3 X30 Y30 Z-99999 S-1
+
+while iterations < 3
+    echo "--- corners with the eddy probe, run " ^ (iterations + 1)
+    G1 Z9 F600
+    G30 K1 P0 X270 Y270 Z-99999
+    if result != 0
+        abort "Eddy test: probing failed at rear-right"
+    G30 K1 P1 X30 Y270 Z-99999
+    if result != 0
+        abort "Eddy test: probing failed at rear-left"
+    G30 K1 P2 X270 Y30 Z-99999
+    if result != 0
+        abort "Eddy test: probing failed at front-right"
+    G30 K1 P3 X30 Y30 Z-99999 S-1
+
+echo "--- eddy with the corrections of truelevel.g (should match TAP)"
+G1 Z9 F600
+G30 K1 P0 X270 Y270 Z-99999 H-0.107
+G30 K1 P1 X30 Y270 Z-99999 H-0.035
+G30 K1 P2 X270 Y30 Z-99999 H-0.122
+G30 K1 P3 X30 Y30 Z-99999 H-0.026 S-1
+
+M558 K1 H5 F300:300:11400                ; back to the config.g values
+G1 Z20 F600
+echo "Eddy test finished: copy the console lines"

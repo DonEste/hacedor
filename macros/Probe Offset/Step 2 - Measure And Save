@@ -1,8 +1,19 @@
-; Second step to find Z probe offset
+; TAP offset, step 2: run with the nozzle just dragging the paper
+var paper = 0                          ; thickness of the paper (mm): not used for now
 
-G31 P500 X25 Y0 ; Set the probe X and Y offsets in active memory
-G92 Z0.2        ; Set current position to Z=0
-G1 Z10          ; Lift head 10mm
-G30 S-3 F20     ; Probe bed, calculate trigger height, and update Z offset in memory
-G31 P500 X0 Y25
-M500 P31        ; Save the new G31 Z offset to config-override.g
+if !move.axes[2].homed
+    abort "Run Step 1 first"
+
+G92 Z{var.paper}
+M564 S1                                  ; axis limits on again
+G91
+G1 Z5 F600
+G90
+G30 K0 S-3                               ; touch with TAP and set its trigger height from the current Z
+G1 Z10 F600                              ; lift right away, so the nozzle never stays resting on the bed
+
+if sensors.probes[0].triggerHeight > 0.3 || sensors.probes[0].triggerHeight < -3
+    abort "TAP trigger height " ^ sensors.probes[0].triggerHeight ^ " looks wrong: NOT saved. Repeat Step 1 and 2."
+
+M500 P31                                 ; save to config-override.g
+echo "TAP trigger height saved: " ^ sensors.probes[0].triggerHeight

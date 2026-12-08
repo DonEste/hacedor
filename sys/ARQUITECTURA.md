@@ -1,0 +1,201 @@
+# Hacedor: arquitectura de la impresora
+
+Estado al 2026-12-07. Un solo cabezal (Dragonburner sobre StealthChanger).
+Si cambias el cableado o `config.g`, actualiza este documento.
+
+## 1. Sistema
+
+| Parte | Qué es |
+|---|---|
+| Placa principal | Duet 3 Mini 5+, RepRapFirmware 3.7.0, en modo SBC |
+| Computador | Raspberry Pi 3 B+, con DSF y DWC 3.7.0, conectado a la Duet por cable plano (SPI) |
+| Placa del cabezal | Fly-SHT36 Max V3, dirección CAN **124**, firmware 3.7.0 |
+| Cinemática | CoreXY, gantry móvil con 4 motores Z (nivelado cuádruple) |
+| Plugins | SbcPowerButton (apagar o reiniciar desde DWC), DuetPiManagementPlugin |
+
+```
+ DWC (navegador) ── red ── Raspberry Pi ── SPI ── Duet 3 Mini 5+ ── CAN ── SHT36 (cabezal)
+```
+
+## 2. Coordenadas y orientación (mirando la impresora de frente)
+
+- **0,0** está adelante a la izquierda (cerca de la puerta).
+- **+X** mueve el cabezal a la **derecha**.
+- **+Y** mueve el cabezal hacia **atrás**.
+- **+Z** **aleja** la boquilla de la cama.
+- Topes: X en el máximo (derecha), Y en el máximo (atrás). Z no tiene tope: usa el TAP.
+- Recorrido configurado: X 0–300, Y 0–300, Z 0–250.
+- Medido: en 0,0 la boquilla queda unos 2 mm a la izquierda de la cama y 2 mm hacia dentro del
+  borde delantero. Se decidió no corregirlo.
+
+```
+                         ATRÁS  (+Y)
+      Z 0.1 (-50,350)                    Z 0.0 (350,350)
+            ●                                  ●
+               ┌────────────────────────────┐  ← tope Y (atrás)
+               │ (0,300)          (300,300) │
+               │                            │
+   IZQUIERDA   │          (150,150)         │   DERECHA (+X)
+               │                            │   tope X (derecha)
+               │ (0,0)              (300,0) │
+               └────────────────────────────┘
+            ●                                  ●
+      Z 0.3 (-50,-50)                    Z 0.2 (350,-50)
+                         FRENTE  (tú)
+```
+
+## 3. Motores
+
+| Driver | Eje | Posición | Sentido (`M569 S`) | Corriente | Pasos/mm |
+|---|---|---|---|---|---|
+| 0.0 | Z | atrás derecha | S0 | 900 mA | 400 |
+| 0.1 | Z | atrás izquierda | S1 | 900 mA | 400 |
+| 0.2 | Z | adelante derecha | S1 | 900 mA | 400 |
+| 0.3 | Z | adelante izquierda | S0 | 900 mA | 400 |
+| 0.5 | X (CoreXY) | por confirmar | S1 | 1300 mA | 80 |
+| 0.6 | Y (CoreXY) | por confirmar | S0 | 1300 mA | 80 |
+| 124.0 | Extrusor Sherpa Micro (en el cabezal) | cabezal | S1 | 650 mA | **572** (calibrado con 100 mm) |
+
+- En CoreXY, los motores 0.5 y 0.6 se mueven **juntos** tanto en X como en Y.
+- Para saber dónde está el motor 0.5: `G91`, luego `G1 H2 X10 F1500`, luego `G90`. El motor que gira
+  es el 0.5 (el cabezal se mueve en diagonal).
+- Los puntos `M671` (●) son los apoyos del gantry, 50 mm fuera de la cama, en el orden 0.0, 0.1, 0.2, 0.3.
+
+## 4. Qué se conecta a qué
+
+### Placa principal (Duet 3 Mini 5+)
+
+| Conector | Qué tiene |
+|---|---|
+| `out0` | Calentador de la cama |
+| `temp0` | Termistor de la cama (100K, B4725) |
+| `io0.in` | Tope **Y** |
+| `io1.in` | Tope **X** |
+| `out5` | Barra LED simple (aparece como ventilador 2, "LED Strip") |
+| `out6` | Ventilador de la placa **y** de la Raspberry (ventilador 3) |
+| `io3.out` | Libre; usado en pruebas con una tira de 25 LEDs WRGB |
+| NEOPIXEL (`led`) | Libre; necesita 5 V externos en EXT 5V |
+| CAN | Placa del cabezal |
+
+### Placa del cabezal (SHT36 Max V3, `124.`)
+
+| Conector | Qué tiene |
+|---|---|
+| `124.0` | Motor del extrusor |
+| `124.out0` | Calentador del hotend TZ-E3 3.0 |
+| `124.temp0` | Termistor de la boquilla (ATC 104NT; jumper PT1000 **quitado**) |
+| `124.temp1` | Termistor de la bobina eddy |
+| `124.out1` | Ventilador del disipador (ventilador 1; se enciende sobre 50 °C) |
+| `124.out2` | Ventiladores de capa (ventilador 0) |
+| `124.io1.in` | Sensor **TAP**. Lee 0 en reposo y 1 al levantarse la boquilla |
+| `124.io0.in` | Libre |
+| `124.io2.in` | Libre (previsto para el sensor de filamento) |
+| `124.rgbled` | Libre (Neopixels del Dragonburner, desconectados) |
+| `124.i2c.ldc1612` | Bobina eddy integrada |
+| Acelerómetro | Integrado (orientación `I16`) |
+
+## 5. Sondas
+
+| | K0: TAP | K1: bobina eddy |
+|---|---|---|
+| Uso | Cero de Z (solo en el centro) | Nivelado del gantry y mesh de la cama |
+| Offset X, Y desde la boquilla | 0, 0 (la boquilla es la sonda) | **X −25, Y +10** (25 mm a la izquierda, 10 mm atrás) |
+| Altura de disparo | −1,12 mm (medida con papel; manda `config-override.g`) | 4 mm (altura de escaneo) |
+| Toques | 2 (500 y 150 mm/min, tolerancia 0,05) | escaneo continuo |
+
+**Importante sobre el offset de la bobina:** para que la *bobina* quede sobre un punto, la *boquilla*
+va 25 mm más a la derecha y 10 mm más adelante. Por eso, durante el mesh, el recorrido del cabezal se
+ve corrido. Es normal. El homing usa el TAP y no tiene corrimiento.
+
+**Corrección de esquinas:** la bobina lee las esquinas distinto que el TAP (hasta 0,1 mm entre izquierda
+y derecha). `truelevel.g` lo compensa con los valores `H` (medidos el 2026-12-08, cama a 60 °C). Se vuelven
+a medir con la macro **Eddy Levelling Test**. El mesh no tiene esa compensación.
+
+**Bobina eddy:** nivel de potencia 14 (`M558.2 K1 S14 R219547`). Con la boquilla a menos de 3 mm de la cama
+lee 999999 (inválido), por eso escanea a 4 mm y se calibra entre 3,2 y 4,8 mm. Subir el montaje de la
+bobina permitiría escanear más cerca.
+
+**Importante sobre el TAP:** dispara cerca de 1 mm *bajo* el cero. La altura de aproximación (`M558 H`) se
+cuenta desde el disparo, así que se calcula como `altura libre - altura de disparo`.
+
+## 6. Secuencias
+
+| Orden | Archivo | Qué hace |
+|---|---|---|
+| `G28` | `homeall.g` | Sube Z 10 mm, homing de X e Y, y Z tocando con el TAP en el centro |
+| `G32` | `bed.g` | Calienta la cama si está fría y, a mano, la boquilla a 140 °C; hace homing, nivela el gantry y hace el mesh |
+| (desde G32) | `truelevel.g` | `G28`, calibra la bobina y mide 4 esquinas sin contacto, hasta 3 pasadas. Respaldo con TAP: `truelevel_tap.g` |
+| `G29` | `mesh.g` | TAP fija Z en el centro, calibra la bobina contra ese cero y escanea 11 × 11 puntos (25–275 mm) |
+| Inicio de impresión | `lib/print_start.g` | Cama, reposo de 300 s si es de 90 °C o más, boquilla a 140 °C, `G32`, temperatura final y purga |
+| Pausa | `pause.g` | Retrae 2 mm, sube, aparca adelante y deja la boquilla a 170 °C |
+| Reanudar | `resume.g` | Recupera la temperatura de impresión, vuelve al punto y devuelve los 2 mm |
+| Cargar / descargar | `lib/filament_load.g`, `lib/filament_unload.g` | A temperatura de impresión. Durante una pausa dejan la boquilla a 170 °C en vez de apagarla |
+| Fin de impresión | `stop.g` | Aparca atrás a la derecha y apaga calentadores |
+
+El homing de Z se niega a bajar con la boquilla a más de 180 °C.
+
+Temperaturas de boquilla por material (carga y descarga): PLA 200, PETG 240, ABS 250, TPU 220 (sin calibrar).
+En Orca, ABS imprime a 250 °C con la cama a 115 °C.
+
+PETG calibrado el 2026-12-08: 245 °C la primera capa y 240 el resto, flujo 0,97, pressure advance 0,05
+(`filaments/PETG/config.g`) y retracción 0,3 mm (en el perfil de impresora de Orca, vale para todos).
+
+### Velocidad y aceleración X/Y (probadas el 2026-12-08)
+
+- Máximos: 350 mm/s y 12000 mm/s². Las pruebas pasaron hasta 450, pero a 400 se desplazaron capas imprimiendo (`M203`, `M201`, `M204` en `config.g`; Orca tiene los mismos).
+- Hasta 14000 pasó sin perder pasos; 15000 falló a 250 mm/s. A 500 mm/s los drivers avisan fase desconectada.
+- Motores en modo combinado (`M569 ... D3 V43`): silencioso hasta unos 200 mm/s (en diagonal, 140) y
+  spreadCycle por encima. Solo en silencioso el límite es 200 mm/s: a 250 resuena y a 300 pierde pasos.
+- La bobina barre la cama a 190 mm/s y `mesh.g` lo hace con 5500 mm/s².
+- Los traslados de home, nivelación, pausa, reanudar y fin van a 133 mm/s (`F8000`, `T8000`): en diagonal,
+  más rápido un motor cambia de modo a mitad del movimiento y suena mal. Al terminar aparca en X295 Y295.
+- Jerk del extrusor 900 mm/min (15 mm/s), en `config.g` y en Orca. El firmware limita la aceleración al extruir
+  a jerk ÷ pressure advance: con 150 y PA 0,06 quedaba en unos 1200 mm/s².
+- Orca tiene tres procesos (impresión / pared exterior / desplazamiento, en mm/s²; velocidad de desplazamiento):
+  - **Silencioso**: 3000 / 2000 / 4000; 140 mm/s (los motores nunca salen del modo silencioso).
+  - **Normal.4**: 5000 / 3000 / 8000; 250 mm/s.
+  - **Rapido**: 8000 / 5000 / 12000; 350 mm/s.
+- Pruebas en las macros `Calibration/`; todas dejan al final los límites de `config.g`.
+
+## 7. Archivos y macros
+
+- `sys/config.g`: configuración principal.
+- `sys/config-override.g`: lo que guarda `M500` (offsets de las sondas y modelos de calentador).
+  **Tiene prioridad sobre `config.g`**: si cambias un offset en `config.g`, guarda también con `M500 P31`.
+- `sys/daemon.g`: ventilador de la Raspberry según su temperatura.
+- `sys/lib/`: luces, calentamiento, carga y descarga de filamento, inicio de impresión.
+- `filaments/ABS, PETG, PLA, TPU`: pressure advance y temperaturas por material. El *skew* (escuadra del
+  marco) está en `config.g`, igual para todos.
+- Macros `Probe Offset/`:
+  - **Eddy Levelling Test**: compara la bobina con el TAP en las esquinas.
+  - **Step 1 - Paper Test** y **Step 2 - Measure And Save**: miden la altura del TAP.
+  - **Step 1** muestra Z 3 mm más alto que lo real, para poder bajar con los botones de DWC.
+  - **Eddy Drive Level**: busca el nivel de la bobina y lo informa; para usarlo hay que copiarlo a la línea
+    `M558.2` de `config.g`.
+- Otras macros: LEDs On / Off, Move To Front, Filament Sensor On / Off (sin efecto hasta instalar el sensor).
+- Sensor de filamento y Neopixels: soporte listo pero desactivado (`global.filamentSensor`,
+  `global.ledCount` y líneas comentadas en `config.g`).
+
+## 8. Cuidados
+
+- Apaga con el botón de apagado de DWC (*Shut down*) y espera antes de cortar la corriente. Un corte
+  brusco ya dejó archivos vacíos en la tarjeta una vez.
+- No reinicies (`M999`) ni apagues con una impresión en curso o calentadores encendidos.
+- Si el cable del TAP se suelta, la impresora lo lee como activado y no baja.
+- Al actualizar el firmware, la placa del cabezal (SHT36) se actualiza **aparte**: su archivo
+  `Duet3Firmware_SHT36MAX3.uf2` no viene con los paquetes de Duet ni está en `firmware/`. Las dos placas
+  deben quedar en la misma versión.
+
+## 9. Pendiente (calibración, necesita impresiones)
+
+1. Probar a mano, mirando: `G32`, cargar y descargar filamento, y pausar / reanudar.
+2. Primera capa de prueba para confirmar la altura del TAP y la línea de purga.
+3. Confirmar el input shaping (`mzv` 40 Hz, medido a 12000 mm/s²) con una impresión de prueba. Revisar también las esquinas con las aceleraciones nuevas. La vibración de 190 Hz del modo silencioso es de milésimas de milímetro. No bajar la corriente de X/Y (1300 mA): con 900 y 700 mA se perdieron pasos y el ruido no bajó (prueba del 2026-12-08).
+4. Pressure advance de PLA, ABS y TPU (los actuales son del cabezal anterior).
+5. Flujo máximo de PETG, calibrar los otros materiales y volver a medir el skew.
+6. Confirmar la posición de los motores 0.5 y 0.6.
+
+Hecho el 2026-12-07: nivelado del gantry, primer mesh con la bobina (11 × 11, desviación 0,066 mm),
+Home X / Home Y por separado, ajuste del hotend (`M303 T0 S250`; estable a 220 °C) y pasos del extrusor.
+
+Al guardar ajustes usa siempre `M500 P31`; `M500` a secas borraría los offsets de las sondas.

@@ -9,3 +9,9 @@
 /sys/SBCC_Config.json
 /sys/dwc-cache.json
 /sys/log.log
+/sys/*test.txt
+/sys/combination.txt
+/sys/fullrange.txt
+/sys/topspeed.txt
+/sys/resurrect.g
+/sys/*.bak

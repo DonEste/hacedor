@@ -1,0 +1,69 @@
+; Calibration 1 - Resonance Test
+; Records the toolhead ringing on X and Y with the onboard accelerometer, first with the X/Y motors
+; in stealthChop (as configured) and then in spreadCycle. Nothing is saved: the settings are put
+; back at the end. Takes about 2 minutes. Nothing may be on the bed.
+
+if job.duration != null
+    abort "Resonance test: not during a print"
+
+G28
+G90
+G1 Z50 F1200
+G1 X150 Y150 F6000
+M400
+M593 P"none"                             ; input shaping off while measuring
+
+; two short captures to check the accelerometer directions
+G4 S2
+M956 P0 S400 A1 F"dir-x.csv"
+G1 X190 F12000
+M400
+G4 S2
+G1 X150 F6000
+M400
+G4 S1
+M956 P0 S400 A1 F"dir-y.csv"
+G1 Y190 F12000
+M400
+G4 S2
+G1 Y150 F6000
+M400
+
+while iterations < 2
+    var mode = iterations == 0 ? "stealth" : "spread"
+    var chopper = iterations == 0 ? 3 : 2
+    M569 P0.5 D{var.chopper}
+    M569 P0.6 D{var.chopper}
+    echo "Resonance test: " ^ var.mode
+    G4 S1
+
+    while iterations < 3
+        G1 X110 Y150 F12000
+        M400
+        G4 S2
+        M956 P0 S800 A2 F{"x-" ^ var.mode ^ "-" ^ iterations ^ ".csv"}
+        G1 X190 F12000
+        M400
+        G4 S2
+
+    while iterations < 3
+        G1 X150 Y110 F12000
+        M400
+        G4 S2
+        M956 P0 S800 A2 F{"y-" ^ var.mode ^ "-" ^ iterations ^ ".csv"}
+        G1 Y190 F12000
+        M400
+        G4 S2
+
+M569 P0.5 D3 V0                             ; back to the values of config.g
+M569 P0.6 D3 V0
+M593 P"mzv" F40
+G1 X150 Y150 F6000
+echo "Resonance test finished"
+
+; current limits of config.g
+M569 P0.5 D3 V43
+M569 P0.6 D3 V43
+M203 X21000 Y21000
+M201 X12000 Y12000
+M204 P12000 T12000

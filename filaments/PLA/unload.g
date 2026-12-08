@@ -1,2 +1,2 @@
-; filaments/PLA/unload.g
-M98 P"/sys/lib/filament_unload.g" T120
+; filaments/PLA/unload.g - unloads at the normal print temperature
+M98 P"/sys/lib/filament_unload.g" T200

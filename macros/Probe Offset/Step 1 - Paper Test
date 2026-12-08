@@ -1,0 +1,15 @@
+; TAP offset, step 1: nozzle over the bed centre, ready for the paper test
+; Before: clean the nozzle. Best accuracy: bed at printing temperature, nozzle at 150 C.
+; DWC's jog buttons stop at Z0, so the Z reading is shifted up by 3 mm here: you can lower the nozzle
+; 3 mm further than the expected bed surface. Step 2 sets the real value.
+; If you do not run Step 2, home again (Home All) before doing anything else.
+
+if heat.heaters[1].current > 180
+    abort "Nozzle above 180 C: let it cool to about 150 C first"
+
+G28                                      ; always start from a fresh TAP zero
+G90
+G1 X150 Y150 F8000
+G1 Z5 F600
+G92 Z8                                   ; reading = real height + 3 mm
+echo "Lower Z with the jog buttons until the paper just drags (reading about 3), then run Step 2"

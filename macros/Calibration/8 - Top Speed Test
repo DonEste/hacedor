@@ -1,0 +1,125 @@
+; Calibration 8 - Top Speed Test
+; 350, 400, 450 and 500 mm/s at 12000 until steps are lost, then a long run at 85 % of the best.
+; Silent up to about 200 mm/s, spreadCycle above.
+; About 6 minutes. Nothing may be on the bed. Be ready to press Emergency Stop.
+
+if job.duration != null
+    abort "Top speed test: not during a print"
+var pacc = move.printingAcceleration
+var tacc = move.travelAcceleration
+var speeds = {350, 400, 450, 500}
+var accels = {12000, 12000, 12000, 12000}
+var limit = 999                          ; lowest speed that lost steps
+var best12 = 0                           ; highest good speed at 12000
+var best15 = 0                           ; highest good speed at 15000
+var dx = 0
+var dy = 0
+
+echo >"/sys/topspeed.txt" "step speed accel dx dy"
+G28
+M569 P0.5 D3 V43
+M569 P0.6 D3 V43
+G90
+G1 Z50 F1200
+
+; reference position of the X and Y endstops
+G1 X280 Y280 F6000
+M400
+G91
+G1 H3 X40 F300
+G90
+var xref = move.axes[0].max
+M208 X0:300
+G1 X280 F3000
+G91
+G1 H3 Y40 F300
+G90
+var yref = move.axes[1].max
+M208 Y0:300
+G1 Y280 F3000
+
+while iterations <= #var.speeds
+    var step = iterations
+    var v = 0
+    var a = 12000
+    var cycles = 2
+    if var.step < #var.speeds
+        set var.v = var.speeds[var.step]
+        set var.a = var.accels[var.step]
+        if var.v >= var.limit
+            continue
+    else
+        set var.v = floor(var.best12 * 0.85)  ; endurance run with margin
+        set var.cycles = 12
+        if var.v == 0
+            continue
+
+    echo "Top speed test: " ^ var.v ^ " mm/s, " ^ var.a ^ " mm/s^2" ^ (var.cycles > 2 ? " (endurance)" : "")
+    M203 X{var.v * 60} Y{var.v * 60}
+    M201 X{var.a} Y{var.a}
+    M204 P{var.a} T{var.a}
+
+    G1 X50 Y50 F6000
+    while iterations < var.cycles
+        ; long moves: square and diagonals
+        G1 X250 Y50 F{var.v * 60}
+        G1 X250 Y250
+        G1 X50 Y50
+        G1 X50 Y250
+        G1 X250 Y50
+        G1 X50 Y50
+        ; short moves: mostly acceleration
+        G1 X150 Y150
+        while iterations < 6
+            G1 X135 Y150
+            G1 X165 Y150
+            G1 X150 Y135
+            G1 X150 Y165
+            G1 X135 Y135
+            G1 X165 Y165
+        G1 X50 Y50
+    M400
+
+    ; back to gentle limits and look for lost steps
+    M203 X11400 Y11400
+    M201 X3000 Y3000
+    M204 P3000 T3000
+    G1 X280 Y280 F6000
+    M400
+    G91
+    G1 H3 X40 F300
+    G90
+    set var.dx = move.axes[0].max - var.xref
+    M208 X0:300
+    G1 X280 F3000
+    G91
+    G1 H3 Y40 F300
+    G90
+    set var.dy = move.axes[1].max - var.yref
+    M208 Y0:300
+    G1 Y280 F3000
+    echo >>"/sys/topspeed.txt" var.step, var.v, var.a, var.dx, var.dy
+
+    if abs(var.dx) > 0.15 || abs(var.dy) > 0.15
+        echo "Top speed test: LOST STEPS at " ^ var.v ^ " mm/s, " ^ var.a ^ " mm/s^2 (X " ^ var.dx ^ " Y " ^ var.dy ^ ")"
+        set var.limit = var.v
+        G28 X Y
+    elif var.a == 12000
+        set var.best12 = max(var.best12, var.v)
+    else
+        set var.best15 = max(var.best15, var.v)
+
+M569 P0.5 D3 V0                          ; back to the values of config.g
+M569 P0.6 D3 V0
+M203 X11400 Y11400
+M201 X5500 Y5500
+M204 P{var.pacc} T{var.tacc}
+G1 X150 Y150 F6000
+echo "Top speed test finished: highest speed without lost steps at 12000: " ^ var.best12 ^ " mm/s"
+
+; current limits of config.g
+M569 P0.5 D3 V43
+M569 P0.6 D3 V43
+M203 X21000 Y21000
+M201 X12000 Y12000
+M204 P12000 T12000

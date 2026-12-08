@@ -1,0 +1,143 @@
+; Calibration 4 - Noise Test
+; Silent mode (stealthChop) with less X/Y current and with softer acceleration and jerk.
+; For each setting: noise at three speeds, a check for lost steps and the ringing.
+; About 7 minutes. Nothing may be on the bed. Keep the room quiet. Restores config.g values.
+
+if job.duration != null
+    abort "Noise test: not during a print"
+if !exists(global.calStep)
+    global calStep = "start"
+else
+    set global.calStep = "start"
+
+echo >"/sys/noisetest.txt" "setting dx dy"
+M569 P0.5 D3 V0
+M569 P0.6 D3 V0
+M593 P"mzv" F40
+G28
+G90
+G1 Z50 F1200
+
+; reference position of the X and Y endstops, to detect lost steps
+G1 X290 Y290 F6000
+M400
+G91
+G1 H3 X20 F300
+G90
+var xref = move.axes[0].max
+M208 X0:300
+G1 X290 F3000
+G91
+G1 H3 Y20 F300
+G90
+var yref = move.axes[1].max
+M208 Y0:300
+G1 Y290 F3000
+
+while iterations < 6
+    var cfg = iterations
+    var amps = 1300
+    var acc = 5500
+    var jerk = 540
+    if var.cfg == 1
+        set var.amps = 1100
+    elif var.cfg == 2
+        set var.amps = 900
+    elif var.cfg == 3
+        set var.amps = 700
+    elif var.cfg == 4
+        set var.amps = 900
+        set var.acc = 3500
+        set var.jerk = 300
+    M906 X{var.amps} Y{var.amps}
+    M201 X{var.acc} Y{var.acc}
+    M566 X{var.jerk} Y{var.jerk}
+    echo "Noise test " ^ (var.cfg + 1) ^ " of 6: " ^ var.amps ^ " mA, accel " ^ var.acc ^ ", jerk " ^ var.jerk
+
+    G1 X150 Y150 F6000
+    M400
+    G4 S1
+    set global.calStep = "c" ^ var.cfg ^ "-still"
+    G4 S4
+
+    set global.calStep = "c" ^ var.cfg ^ "-slow"
+    G1 X110 Y110 F1800
+    G1 X190 Y110
+    G1 X150 Y150
+    M400
+    set global.calStep = "c" ^ var.cfg ^ "-medium"
+    while iterations < 2
+        G1 X90 Y90 F5400
+        G1 X210 Y90
+        G1 X210 Y210
+        G1 X90 Y210
+        G1 X90 Y90
+    M400
+    set global.calStep = "c" ^ var.cfg ^ "-fast"
+    while iterations < 3
+        G1 X70 Y70 F11400
+        G1 X230 Y70
+        G1 X230 Y230
+        G1 X70 Y70
+        G1 X70 Y230
+        G1 X230 Y70
+        G1 X70 Y70
+    M400
+    set global.calStep = "c" ^ var.cfg ^ "-check"
+
+    ; lost steps: where do the endstops trigger now?
+    G1 X290 Y290 F6000
+    M400
+    G91
+    G1 H3 X20 F300
+    G90
+    var dx = move.axes[0].max - var.xref
+    M208 X0:300
+    G1 X290 F3000
+    G91
+    G1 H3 Y20 F300
+    G90
+    var dy = move.axes[1].max - var.yref
+    M208 Y0:300
+    G1 Y290 F3000
+    echo >>"/sys/noisetest.txt" var.cfg, var.dx, var.dy
+    echo "Noise test " ^ (var.cfg + 1) ^ ": position error X " ^ var.dx ^ " Y " ^ var.dy ^ " mm"
+    if abs(var.dx) > 0.2 || abs(var.dy) > 0.2
+        echo "Noise test: steps were lost with this setting, homing X and Y again"
+        M906 X1300 Y1300
+        G28 X Y
+
+    set global.calStep = "c" ^ var.cfg ^ "-ring"
+    M906 X{var.amps} Y{var.amps}
+    while iterations < 2
+        G1 X110 Y150 F12000
+        M400
+        G4 S1
+        M956 P0 S800 A2 F{"n" ^ var.cfg ^ "-x-" ^ iterations ^ ".csv"}
+        G1 X190 F12000
+        M400
+        G4 S1.5
+
+    while iterations < 2
+        G1 X150 Y110 F12000
+        M400
+        G4 S1
+        M956 P0 S800 A2 F{"n" ^ var.cfg ^ "-y-" ^ iterations ^ ".csv"}
+        G1 Y190 F12000
+        M400
+        G4 S1.5
+
+M906 X1300 Y1300                         ; back to the values of config.g
+M201 X5500 Y5500
+M566 X540 Y540
+G1 X150 Y150 F6000
+M400
+set global.calStep = "done"
+echo "Noise test finished"
+
+; current limits of config.g
+M569 P0.5 D3 V43
+M569 P0.6 D3 V43
+M203 X21000 Y21000
+M201 X12000 Y12000
+M204 P12000 T12000

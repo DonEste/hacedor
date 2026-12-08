@@ -9,11 +9,18 @@ if heat.heaters[0].current < 40
     M190 S60                       ; Wait for bed to reach 60°C
     G4 S60                         ; 60-second thermal soak for plate expansion
 
-M98 P"truelevel.g"                 ; level corners
+; Probing by hand with a cold nozzle: warm it to 140 C so a hard blob does not disturb TAP
+var warmed = false
+if job.duration == null && heat.heaters[1].current < 135
+    M568 P0 S140 R140 A2
+    M116 H1 S5
+    set var.warmed = true
 
-M98 P"/sys/lib/led.g" S"meshing"        ; LED: Blue (mesh probing)
-M558 H0.5                          ; set probe height before probing
+M98 P"truelevel.g"                 ; home, then level the gantry with the eddy probe
 
-G29                                ; call mesh bed compensation
-M558 H5                          ; restore default probe dive height (as in config.g)
+G29                                ; runs sys/mesh.g: re-home Z with TAP, calibrate the eddy probe, scan
+
+if var.warmed
+    M104 S0                        ; nozzle off again
+
 M98 P"/sys/lib/led.g" S"standby"        ; Restore standby after mesh
