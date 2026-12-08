@@ -16,7 +16,7 @@ if job.duration == null && heat.heaters[1].current < 135
     M116 H1 S5
     set var.warmed = true
 
-M98 P"truelevel.g"                 ; level the gantry with TAP (homes first if needed)
+M98 P"truelevel.g"                 ; home, then level the gantry with the eddy probe
 
 G29                                ; runs sys/mesh.g: re-home Z with TAP, calibrate the eddy probe, scan
 

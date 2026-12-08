@@ -5,7 +5,7 @@ G90
 var x = (move.compensation.probeGrid.mins[0] + move.compensation.probeGrid.maxs[0]) / 2 - sensors.probes[1].offsets[0]
 var y = (move.compensation.probeGrid.mins[1] + move.compensation.probeGrid.maxs[1]) / 2 - sensors.probes[1].offsets[1]
 G1 Z10 F600
-G1 X{var.x} Y{var.y} F12000
+G1 X{var.x} Y{var.y} F8000
 G1 Z4 F300                               ; scan height of the coil
 M558.2 K1 S-1                            ; find the drive level (repeat the macro if it fails)
 M558.2 K1                                ; report it

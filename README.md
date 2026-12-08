@@ -17,7 +17,8 @@ hacedor/
 │   ├── config-override.g    # Values saved with M500 P31 (probe offsets, heater models)
 │   ├── daemon.g             # Background loop: Raspberry Pi temperature control of the board/Pi fan
 │   ├── bed.g                # G32: heat, quad gantry leveling, mesh
-│   ├── truelevel.g          # Quad Z motor leveling (TAP)
+│   ├── truelevel.g          # Quad Z motor leveling (eddy probe, with per-corner corrections)
+│   ├── truelevel_tap.g      # Same leveling with TAP (reference and fallback)
 │   ├── mesh.g               # G29: calibrate the eddy probe against TAP and scan the bed
 │   ├── homeall.g / homex.g / homey.g / homez.g
 │   ├── stop.g               # Job end: park, heaters off, LEDs
@@ -33,6 +34,7 @@ hacedor/
 ├── filaments/               # Per-filament files used by DWC's Load/Unload and print_start
 │   └── ABS/ PETG/ PLA/ TPU/ # config.g (pressure advance), load.g, unload.g
 ├── macros/                  # Macros shown in DWC (LEDs, filament sensor, probe offset...)
+│   └── Calibration/         # Resonance, noise and speed/acceleration tests (they move the head)
 └── orca/                    # OrcaSlicer custom G-code: start, end, layer change, pause (see orca/README.md)
 ```
 

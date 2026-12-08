@@ -19,6 +19,6 @@ G1 E-2 F1800                            ; retract (direct drive); resume.g gives
 G91                                     ; relative positioning
 G1 Z{min(10, move.axes[2].max - move.axes[2].userPosition)} F1200 ; lift 10 mm, without passing the Z limit
 G90                                     ; absolute positioning
-G1 X150 Y10 F12000                      ; park front-centre for filament access
+G1 X150 Y10 F8000                       ; park front-centre for filament access (silent speed)
 M568 P0 R170 A1                         ; nozzle waits at 170 C (less oozing)
 M106 P0 S0                              ; part fan off while parked

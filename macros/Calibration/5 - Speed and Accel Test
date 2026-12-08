@@ -1,0 +1,120 @@
+; Calibration 5 - Speed and Accel Test
+; Silent mode at 200 mm/s: raises X/Y acceleration until the motors lose steps (checked on the endstops).
+; Then checks 80 % of both together. Takes about 4 minutes. Nothing may be on the bed.
+; Be ready to press Emergency Stop if the head hits the frame. Restores the limits at the end.
+
+if job.duration != null
+    abort "Speed test: not during a print"
+var pacc = move.printingAcceleration
+var tacc = move.travelAcceleration
+var goodv = 200
+var gooda = 5500
+
+echo >"/sys/limitstest.txt" "phase speed accel dx dy"
+G28
+G90
+G1 Z50 F1200
+
+; reference position of the X and Y endstops
+G1 X280 Y280 F6000
+M400
+G91
+G1 H3 X40 F300
+G90
+var xref = move.axes[0].max
+M208 X0:300
+G1 X280 F3000
+G91
+G1 H3 Y40 F300
+G90
+var yref = move.axes[1].max
+M208 Y0:300
+G1 Y280 F3000
+
+while iterations < 3
+    var phase = iterations
+    if var.phase == 0
+        continue                          ; speed already known: 200 mm/s in silent mode
+    var list = {200, 250}
+    if var.phase == 1
+        set var.list = {5500, 7000, 8500, 10000, 12000, 15000}
+    elif var.phase == 2
+        set var.list = {floor(var.goodv * 0.8), floor(var.goodv * 0.8)}
+
+    while iterations < #var.list
+        var v = 200
+        var a = 3000
+        if var.phase == 0
+            set var.v = var.list[iterations]
+        elif var.phase == 1
+            set var.a = var.list[iterations]
+        else
+            set var.v = var.list[iterations]
+            set var.a = floor(var.gooda * 0.8)
+
+        echo "Speed test: " ^ var.v ^ " mm/s, " ^ var.a ^ " mm/s^2"
+        M203 X{var.v * 60} Y{var.v * 60}
+        M201 X{var.a} Y{var.a}
+        M204 P{var.a} T{var.a}
+
+        G1 X50 Y50 F6000
+        while iterations < 3
+            ; long moves: square and diagonals
+            G1 X250 Y50 F{var.v * 60}
+            G1 X250 Y250
+            G1 X50 Y50
+            G1 X50 Y250
+            G1 X250 Y50
+            G1 X50 Y50
+        G1 X150 Y150
+        while iterations < 15
+            ; short moves: mostly acceleration
+            G1 X135 Y150
+            G1 X165 Y150
+            G1 X150 Y135
+            G1 X150 Y165
+            G1 X135 Y135
+            G1 X165 Y165
+        M400
+
+        ; back to gentle limits and look for lost steps
+        M203 X11400 Y11400
+        M201 X3000 Y3000
+        M204 P3000 T3000
+        G1 X280 Y280 F6000
+        M400
+        G91
+        G1 H3 X40 F300
+        G90
+        var dx = move.axes[0].max - var.xref
+        M208 X0:300
+        G1 X280 F3000
+        G91
+        G1 H3 Y40 F300
+        G90
+        var dy = move.axes[1].max - var.yref
+        M208 Y0:300
+        G1 Y280 F3000
+        echo >>"/sys/limitstest.txt" var.phase, var.v, var.a, var.dx, var.dy
+
+        if abs(var.dx) > 0.15 || abs(var.dy) > 0.15
+            echo "Speed test: LOST STEPS at " ^ var.v ^ " mm/s, " ^ var.a ^ " mm/s^2 (X " ^ var.dx ^ " Y " ^ var.dy ^ ")"
+            G28 X Y
+            break
+        if var.phase == 0
+            set var.goodv = var.v
+        elif var.phase == 1
+            set var.gooda = var.a
+
+M203 X11400 Y11400                       ; back to the values of config.g
+M201 X5500 Y5500
+M204 P{var.pacc} T{var.tacc}
+G1 X150 Y150 F6000
+echo "Speed test finished: highest without lost steps " ^ var.goodv ^ " mm/s and " ^ var.gooda ^ " mm/s^2"
+
+; current limits of config.g
+M569 P0.5 D3 V43
+M569 P0.6 D3 V43
+M203 X24000 Y24000
+M201 X12000 Y12000
+M204 P12000 T12000

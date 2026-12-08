@@ -31,8 +31,7 @@ M104 S140
 M116 H1 S5                        ; Wait for it: TAP probes with a warm, not oozing, nozzle
 
 ; ── Phase 2: Homing & Leveling ────────────────────────────────────
-G28                               ; always start from a fresh home
-G32                               ; quad gantry level + mesh bed compensation
+G32                               ; home, quad gantry level and mesh bed compensation
 M400                              ; Ensure all probing moves complete
 
 ; ── Phase 3: Final Heat ───────────────────────────────────────────

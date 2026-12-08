@@ -8,7 +8,7 @@ G91                               ; Relative positioning
 G1 E-2 F900                       ; Retract a bit
 G1 Z1 F720                        ; Move print head up 1mm
 G90                               ; Absolute positioning
-G1 X300 Y300 F10000               ; Park head (faster: was F3600)
+G1 X295 Y295 F8000               ; Park head short of the endstops; 133 mm/s keeps both motors in silent mode
 G1 Z{min(move.axes[2].userPosition + 49, move.axes[2].max)} F720  ; Move head further up (clamped to Z max)
 
 ; ── Shutdown ──────────────────────────────────────────────────────

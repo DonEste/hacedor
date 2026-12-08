@@ -19,15 +19,15 @@ while #boards < 2 && iterations < 16
     G4 P500                                                         ; wait up to 8 s more
 
 ; Accelerometers
-M955 P0 C"124.spi.cs.acc+int.acc" I10                               ; SHT36 Max V3 accelerometer (RRF 3.7 syntax). VERIFY orientation (I) before input shaping
+M955 P0 C"124.spi.cs.acc+int.acc" I16                               ; SHT36 Max V3 accelerometer (orientation checked 2026-12-08)
 
 ; Smart Drivers
 M569 P0.0 S0 D3 V0                                                  ; driver 0.0 goes backwards (Z axis)
 M569 P0.1 S1 D3 V0                                                  ; driver 0.1 goes forwards (Z axis)
 M569 P0.2 S1 D3 V0                                                  ; driver 0.2 goes forwards (Z axis)
 M569 P0.3 S0 D3 V0                                                  ; driver 0.3 goes backwards (Z axis)
-M569 P0.5 S1 D3 V0                                                  ; driver 0.5 goes forwards (X axis)
-M569 P0.6 S0 D3 V0                                                  ; driver 0.6 goes backwards (Y axis)
+M569 P0.5 S1 D3 V43                                                 ; driver 0.5 forwards (X); stealthChop up to about 200 mm/s, spreadCycle above
+M569 P0.6 S0 D3 V43                                                 ; driver 0.6 backwards (Y); same mode switch as 0.5
 M569 P124.0 S1 D3 V0                                                ; extruder (Sherpa Micro) on toolboard 124
 
 ; Axes
@@ -37,14 +37,15 @@ M906 X1300 Y1300 Z900                                               ; set axis d
 M92 X80 Y80 Z400                                                    ; configure steps per mm
 M208 X0:300 Y0:300 Z0:250                                           ; set minimum and maximum axis limits
 M566 X540 Y540 Z12                                                  ; set maximum instantaneous speed changes (mm/min)
-M203 X11400 Y11400 Z1200                                            ; set maximum speeds (mm/min)
-M201 X5500 Y5500 Z1000                                              ; set accelerations (mm/s^2)
+M203 X24000 Y24000 Z1200                                            ; set maximum speeds (mm/min); 400 mm/s, tested up to 450 on 2026-12-08
+M201 X12000 Y12000 Z1000                                            ; set accelerations (mm/s^2); 14000 passed, 15000 lost steps
+M204 P12000 T12000                                                  ; printing and travel acceleration
 
 ; Extruders
 M584 E124.0                                                         ; extruder on toolboard 124
 M350 E16 I1                                                         ; configure microstepping with interpolation
 M906 E650                                                           ; extruder current
-M92 E572                                                            ; extruder steps, calibrated 2026-12-07 (100 mm test)
+M92 E558                                                            ; extruder steps, calibrated 2026-12-07 (100 mm test)
 M566 E150                                                           ; set maximum instantaneous speed changes (mm/min)
 M203 E2400                                                          ; set maximum speeds (mm/min)
 M201 E1000                                                          ; set accelerations (mm/s^2)
@@ -55,10 +56,10 @@ M671 X350:-50:350:-50 Y350:350:-50:-50 S10                          ; z stepper 
 
 ; Probes
 ; K0: TAP. Input reads 0 at rest and 1 when the nozzle lifts the toolhead (a loose cable reads as triggered).
-M558 K0 P8 C"^124.io1.in" H7 F500:150 T18000 A2 S0.05               ; TAP: 2 touches, one fast and one slow
+M558 K0 P8 C"^124.io1.in" H7 F500:150 T8000  A2 S0.05               ; TAP: 2 touches, one fast and one slow
 G31 K0 P500 X0 Y0 Z-0.94                                            ; measured with the "Probe Offset" macros; config-override.g (M500 P31) takes priority
 ; K1: eddy current coil on the SHT36. Its height curve is recalibrated against TAP before every mesh (sys/mesh.g).
-M558 K1 P11 C"124.i2c.ldc1612" H5 F36000 T36000                     ; scanning Z probe
+M558 K1 P11 C"124.i2c.ldc1612" H5 F300:300:11400 T8000              ; scanning Z probe: scans at 190 mm/s, travels at 133 (silent)
 G31 K1 X-25 Y10 Z4                                                  ; coil 25 mm to -X, 10 mm to +Y of the nozzle; scan height 4 mm (lower reads 999999)
 M308 S10 Y"thermistor" P"124.temp1" A"SZP coil" T100000 B4092       ; thermistor on the scanning coil PCB
 ; Drive level of the coil: run the macro "Probe Offset/Eddy Drive Level" once, then paste its M558.2 line here
@@ -120,7 +121,7 @@ if !exists(global.filamentSensor)
 ;M591 P7 C"124.io2.in" S1 L7 E20 D0                                 ; filament monitor (disabled)
 M557 X25:275 Y25:275 S25                                            ; mesh grid, 11 x 11 points (fast with the scanning probe)
 M207 S0.8                                                           ; retraction
-M572 D0 S0.04                                                       ; default pressure advance (recalibrate)
+M572 D0 S0.06                                                       ; default pressure advance (recalibrate)
 M556 S100 X-0.25 Y-0.402 Z-0.15                                     ; skew compensation (frame squareness, same for every filament)
 M929 P"log.log" S1                                                  ; log to log.log (S0=off,S1=WARN,S2=INFO,S3=DEBUG; keep low to spare the SD card)
-M593 P"zvd" F60                                                     ; input shaping (values from the old carriage: re-measure)
+M593 P"mzv" F40                                                     ; input shaping, measured 2026-12-08 at 12000 (Y rings at 39 Hz)

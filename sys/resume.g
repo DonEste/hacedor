@@ -8,7 +8,7 @@ M568 P0 A2                              ; tool to active temperature
 M116 P0                                 ; wait for it
 
 ; Return to the position saved at pause (restore point 1)
-G1 R1 X0 Y0 Z5 F12000                   ; XY back to the print position, staying 5 mm above it
+G1 R1 X0 Y0 Z5 F8000                    ; XY back to the print position, staying 5 mm above it
 G1 R1 X0 Y0 Z0 F1200                    ; lower to the saved Z
 M83                                     ; relative extruder moves
 G1 E2 F1500                             ; give back the 2 mm retracted at pause

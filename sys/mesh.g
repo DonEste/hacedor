@@ -17,10 +17,12 @@ var x = (move.compensation.probeGrid.mins[0] + move.compensation.probeGrid.maxs[
 var y = (move.compensation.probeGrid.mins[1] + move.compensation.probeGrid.maxs[1]) / 2 - sensors.probes[1].offsets[1]
 G90
 G1 Z6 F600                               ; start above the calibration range (avoids backlash)
-G1 X{var.x} Y{var.y} F12000
+G1 X{var.x} Y{var.y} F8000
 M558.1 K1 S0.8                           ; calibrate height vs reading from 3.2 to 4.8 mm (coil reads 999999 below 3 mm)
 G1 Z6 F600
 
+M201 X5500 Y5500                         ; gentler acceleration while the coil scans
 G29 S0 K1                                ; scan with the eddy probe and apply the mesh
+M201 X12000 Y12000                       ; back to the config.g value
 G1 Z10 F600
 M98 P"/sys/lib/led.g" S"standby"

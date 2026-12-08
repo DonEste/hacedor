@@ -30,7 +30,7 @@ G90                                                   ; absolute positioning
 ; home Z
 var xCenter = move.compensation.probeGrid.mins[0] + (move.compensation.probeGrid.maxs[0] - move.compensation.probeGrid.mins[0]) / 2 - sensors.probes[0].offsets[0]
 var yCenter = move.compensation.probeGrid.mins[1] + (move.compensation.probeGrid.maxs[1] - move.compensation.probeGrid.mins[1]) / 2 - sensors.probes[0].offsets[1]
-G1 X{var.xCenter} Y{var.yCenter} F10000               ; go to bed centre
+G1 X{var.xCenter} Y{var.yCenter} F8000                ; go to bed centre
 M558 K0 H{5 - sensors.probes[0].triggerHeight}   ; dive from 5 mm above the bed (TAP triggers below zero)
 G30 K0                                                 ; touch the bed with TAP (probe K0)
 

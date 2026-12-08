@@ -1,5 +1,5 @@
 ; TAP offset, step 2: run with the nozzle just dragging the paper
-var paper = 0.1                          ; thickness of the paper (mm): this is the real height of the nozzle now
+var paper = 0                          ; thickness of the paper (mm): not used for now
 
 if !move.axes[2].homed
     abort "Run Step 1 first"

@@ -92,20 +92,24 @@ Si cambias el cableado o `config.g`, actualiza este documento.
 | `124.io2.in` | Libre (previsto para el sensor de filamento) |
 | `124.rgbled` | Libre (Neopixels del Dragonburner, desconectados) |
 | `124.i2c.ldc1612` | Bobina eddy integrada |
-| Acelerómetro | Integrado (orientación `I10` por verificar) |
+| Acelerómetro | Integrado (orientación `I16`) |
 
 ## 5. Sondas
 
 | | K0: TAP | K1: bobina eddy |
 |---|---|---|
-| Uso | Homing de Z y nivelado del gantry | Mesh de la cama |
+| Uso | Cero de Z (solo en el centro) | Nivelado del gantry y mesh de la cama |
 | Offset X, Y desde la boquilla | 0, 0 (la boquilla es la sonda) | **X −25, Y +10** (25 mm a la izquierda, 10 mm atrás) |
-| Altura de disparo | −0,94 mm (medida con papel) | 4 mm (altura de escaneo) |
+| Altura de disparo | −1,12 mm (medida con papel; manda `config-override.g`) | 4 mm (altura de escaneo) |
 | Toques | 2 (500 y 150 mm/min, tolerancia 0,05) | escaneo continuo |
 
 **Importante sobre el offset de la bobina:** para que la *bobina* quede sobre un punto, la *boquilla*
 va 25 mm más a la derecha y 10 mm más adelante. Por eso, durante el mesh, el recorrido del cabezal se
-ve corrido. Es normal. El homing y el nivelado del gantry usan el TAP y no tienen corrimiento.
+ve corrido. Es normal. El homing usa el TAP y no tiene corrimiento.
+
+**Corrección de esquinas:** la bobina lee las esquinas distinto que el TAP (hasta 0,1 mm entre izquierda
+y derecha). `truelevel.g` lo compensa con los valores `H` (medidos el 2026-12-08, cama a 60 °C). Se vuelven
+a medir con la macro **Eddy Levelling Test**. El mesh no tiene esa compensación.
 
 **Bobina eddy:** nivel de potencia 14 (`M558.2 K1 S14 R219547`). Con la boquilla a menos de 3 mm de la cama
 lee 999999 (inválido), por eso escanea a 4 mm y se calibra entre 3,2 y 4,8 mm. Subir el montaje de la
@@ -119,10 +123,10 @@ cuenta desde el disparo, así que se calcula como `altura libre - altura de disp
 | Orden | Archivo | Qué hace |
 |---|---|---|
 | `G28` | `homeall.g` | Sube Z 10 mm, homing de X e Y, y Z tocando con el TAP en el centro |
-| `G32` | `bed.g` | Calienta la cama si está fría y, a mano, la boquilla a 140 °C; nivela el gantry y hace el mesh |
-| (desde G32) | `truelevel.g` | 4 esquinas (30 y 270 mm), hasta 3 pasadas con 5, 2 y 1 mm de altura libre |
+| `G32` | `bed.g` | Calienta la cama si está fría y, a mano, la boquilla a 140 °C; hace homing, nivela el gantry y hace el mesh |
+| (desde G32) | `truelevel.g` | `G28`, calibra la bobina y mide 4 esquinas sin contacto, hasta 3 pasadas. Respaldo con TAP: `truelevel_tap.g` |
 | `G29` | `mesh.g` | TAP fija Z en el centro, calibra la bobina contra ese cero y escanea 11 × 11 puntos (25–275 mm) |
-| Inicio de impresión | `lib/print_start.g` | Cama, reposo de 300 s si es de 90 °C o más, boquilla a 140 °C, `G28`, `G32`, temperatura final y purga |
+| Inicio de impresión | `lib/print_start.g` | Cama, reposo de 300 s si es de 90 °C o más, boquilla a 140 °C, `G32`, temperatura final y purga |
 | Pausa | `pause.g` | Retrae 2 mm, sube, aparca adelante y deja la boquilla a 170 °C |
 | Reanudar | `resume.g` | Recupera la temperatura de impresión, vuelve al punto y devuelve los 2 mm |
 | Cargar / descargar | `lib/filament_load.g`, `lib/filament_unload.g` | A temperatura de impresión. Durante una pausa dejan la boquilla a 170 °C en vez de apagarla |
@@ -130,8 +134,23 @@ cuenta desde el disparo, así que se calcula como `altura libre - altura de disp
 
 El homing de Z se niega a bajar con la boquilla a más de 180 °C.
 
-Temperaturas de boquilla por material (carga y descarga): PLA 200, PETG 250, ABS 250, TPU 220 (sin calibrar).
+Temperaturas de boquilla por material (carga y descarga): PLA 200, PETG 240, ABS 250, TPU 220 (sin calibrar).
 En Orca, ABS imprime a 250 °C con la cama a 115 °C.
+
+PETG calibrado el 2026-12-08: 245 °C la primera capa y 240 el resto, flujo 0,97, pressure advance 0,06
+(`filaments/PETG/config.g`) y retracción 0,3 mm (en el perfil de impresora de Orca, vale para todos).
+
+### Velocidad y aceleración X/Y (probadas el 2026-12-08)
+
+- Máximos: 400 mm/s (se probó hasta 450) y 12000 mm/s² (`M203`, `M201`, `M204` en `config.g`; Orca tiene los mismos).
+- Hasta 14000 pasó sin perder pasos; 15000 falló a 250 mm/s. A 500 mm/s los drivers avisan fase desconectada.
+- Motores en modo combinado (`M569 ... D3 V43`): silencioso hasta unos 200 mm/s (en diagonal, 140) y
+  spreadCycle por encima. Solo en silencioso el límite es 200 mm/s: a 250 resuena y a 300 pierde pasos.
+- La bobina barre la cama a 190 mm/s y `mesh.g` lo hace con 5500 mm/s².
+- Los traslados de home, nivelación, pausa, reanudar y fin van a 133 mm/s (`F8000`, `T8000`): en diagonal,
+  más rápido un motor cambia de modo a mitad del movimiento y suena mal. Al terminar aparca en X295 Y295.
+- Orca, proceso Normal: desplazamiento 400 a 12000, impresión 8000, pared exterior 5000.
+- Pruebas en las macros `Calibration/`; todas dejan al final los límites de `config.g`.
 
 ## 7. Archivos y macros
 
@@ -143,6 +162,7 @@ En Orca, ABS imprime a 250 °C con la cama a 115 °C.
 - `filaments/ABS, PETG, PLA, TPU`: pressure advance y temperaturas por material. El *skew* (escuadra del
   marco) está en `config.g`, igual para todos.
 - Macros `Probe Offset/`:
+  - **Eddy Levelling Test**: compara la bobina con el TAP en las esquinas.
   - **Step 1 - Paper Test** y **Step 2 - Measure And Save**: miden la altura del TAP.
   - **Step 1** muestra Z 3 mm más alto que lo real, para poder bajar con los botones de DWC.
   - **Eddy Drive Level**: busca el nivel de la bobina y lo informa; para usarlo hay que copiarlo a la línea
@@ -165,9 +185,9 @@ En Orca, ABS imprime a 250 °C con la cama a 115 °C.
 
 1. Probar a mano, mirando: `G32`, cargar y descargar filamento, y pausar / reanudar.
 2. Primera capa de prueba para confirmar la altura del TAP y la línea de purga.
-3. Orientación del acelerómetro e input shaping (el valor actual, 60 Hz, es del cabezal anterior).
-4. Pressure advance por material (los actuales son del cabezal anterior).
-5. Flujo, y volver a medir el skew.
+3. Confirmar el input shaping (`mzv` 40 Hz, medido a 12000 mm/s²) con una impresión de prueba. Revisar también las esquinas con las aceleraciones nuevas. La vibración de 190 Hz del modo silencioso es de milésimas de milímetro. No bajar la corriente de X/Y (1300 mA): con 900 y 700 mA se perdieron pasos y el ruido no bajó (prueba del 2026-12-08).
+4. Pressure advance de PLA, ABS y TPU (los actuales son del cabezal anterior).
+5. Flujo máximo de PETG, calibrar los otros materiales y volver a medir el skew.
 6. Confirmar la posición de los motores 0.5 y 0.6.
 
 Hecho el 2026-12-07: nivelado del gantry, primer mesh con la bobina (11 × 11, desviación 0,066 mm),
