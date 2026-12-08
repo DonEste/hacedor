@@ -16,3 +16,9 @@ Fields that are empty in this profile, so not saved here: change filament, time-
 The first two comment lines of each file are a header added for this backup. When restoring, paste the text below them into the matching Orca field (keeping the header is harmless; it is only comments).
 
 `[...]` and `{...}` are Orca placeholders and conditions, filled in when slicing. `F"[filament_type]"` must match a folder name under `/filaments` on the printer (ABS, PETG, PLA, TPU).
+
+## Speed profiles (`process/`)
+
+The three process presets of the printer: **Silencioso** (the X/Y motors stay in silent mode), **Normal.4** and **Rapido**. Their values are described in [sys/ARQUITECTURA.md](../sys/ARQUITECTURA.md). They inherit `0.20mm Standard @MyRRF`.
+
+To restore them, close OrcaSlicer and copy the `.json` files to `%APPDATA%\OrcaSlicer\user\default\process`.
