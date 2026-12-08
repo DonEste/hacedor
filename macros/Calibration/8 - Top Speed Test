@@ -120,6 +120,6 @@ echo "Top speed test finished: highest speed without lost steps at 12000: " ^ va
 ; current limits of config.g
 M569 P0.5 D3 V43
 M569 P0.6 D3 V43
-M203 X24000 Y24000
+M203 X21000 Y21000
 M201 X12000 Y12000
 M204 P12000 T12000

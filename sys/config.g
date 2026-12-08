@@ -37,7 +37,7 @@ M906 X1300 Y1300 Z900                                               ; set axis d
 M92 X80 Y80 Z400                                                    ; configure steps per mm
 M208 X0:300 Y0:300 Z0:250                                           ; set minimum and maximum axis limits
 M566 X540 Y540 Z12                                                  ; set maximum instantaneous speed changes (mm/min)
-M203 X24000 Y24000 Z1200                                            ; set maximum speeds (mm/min); 400 mm/s, tested up to 450 on 2026-12-08
+M203 X21000 Y21000 Z1200                                            ; set maximum speeds (mm/min); 350 mm/s (layers shifted at 400 on 2026-12-08)
 M201 X12000 Y12000 Z1000                                            ; set accelerations (mm/s^2); 14000 passed, 15000 lost steps
 M204 P12000 T12000                                                  ; printing and travel acceleration
 
@@ -46,7 +46,7 @@ M584 E124.0                                                         ; extruder o
 M350 E16 I1                                                         ; configure microstepping with interpolation
 M906 E650                                                           ; extruder current
 M92 E558                                                            ; extruder steps, calibrated 2026-12-07 (100 mm test)
-M566 E150                                                           ; set maximum instantaneous speed changes (mm/min)
+M566 E900                                                           ; extruder jerk (mm/min); with pressure advance a low value caps the print acceleration
 M203 E2400                                                          ; set maximum speeds (mm/min)
 M201 E1000                                                          ; set accelerations (mm/s^2)
 

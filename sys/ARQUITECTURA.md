@@ -137,19 +137,24 @@ El homing de Z se niega a bajar con la boquilla a más de 180 °C.
 Temperaturas de boquilla por material (carga y descarga): PLA 200, PETG 240, ABS 250, TPU 220 (sin calibrar).
 En Orca, ABS imprime a 250 °C con la cama a 115 °C.
 
-PETG calibrado el 2026-12-08: 245 °C la primera capa y 240 el resto, flujo 0,97, pressure advance 0,06
+PETG calibrado el 2026-12-08: 245 °C la primera capa y 240 el resto, flujo 0,97, pressure advance 0,05
 (`filaments/PETG/config.g`) y retracción 0,3 mm (en el perfil de impresora de Orca, vale para todos).
 
 ### Velocidad y aceleración X/Y (probadas el 2026-12-08)
 
-- Máximos: 400 mm/s (se probó hasta 450) y 12000 mm/s² (`M203`, `M201`, `M204` en `config.g`; Orca tiene los mismos).
+- Máximos: 350 mm/s y 12000 mm/s². Las pruebas pasaron hasta 450, pero a 400 se desplazaron capas imprimiendo (`M203`, `M201`, `M204` en `config.g`; Orca tiene los mismos).
 - Hasta 14000 pasó sin perder pasos; 15000 falló a 250 mm/s. A 500 mm/s los drivers avisan fase desconectada.
 - Motores en modo combinado (`M569 ... D3 V43`): silencioso hasta unos 200 mm/s (en diagonal, 140) y
   spreadCycle por encima. Solo en silencioso el límite es 200 mm/s: a 250 resuena y a 300 pierde pasos.
 - La bobina barre la cama a 190 mm/s y `mesh.g` lo hace con 5500 mm/s².
 - Los traslados de home, nivelación, pausa, reanudar y fin van a 133 mm/s (`F8000`, `T8000`): en diagonal,
   más rápido un motor cambia de modo a mitad del movimiento y suena mal. Al terminar aparca en X295 Y295.
-- Orca, proceso Normal: desplazamiento 400 a 12000, impresión 8000, pared exterior 5000.
+- Jerk del extrusor 900 mm/min (15 mm/s), en `config.g` y en Orca. El firmware limita la aceleración al extruir
+  a jerk ÷ pressure advance: con 150 y PA 0,06 quedaba en unos 1200 mm/s².
+- Orca tiene tres procesos (impresión / pared exterior / desplazamiento, en mm/s²; velocidad de desplazamiento):
+  - **Silencioso**: 3000 / 2000 / 4000; 140 mm/s (los motores nunca salen del modo silencioso).
+  - **Normal.4**: 5000 / 3000 / 8000; 250 mm/s.
+  - **Rapido**: 8000 / 5000 / 12000; 350 mm/s.
 - Pruebas en las macros `Calibration/`; todas dejan al final los límites de `config.g`.
 
 ## 7. Archivos y macros
