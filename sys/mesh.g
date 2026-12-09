@@ -23,6 +23,6 @@ G1 Z6 F600
 
 M201 X5500 Y5500                         ; gentler acceleration while the coil scans
 G29 S0 K1                                ; scan with the eddy probe and apply the mesh
-M201 X12000 Y12000                       ; back to the config.g value
+M201 X8000 Y8000                         ; back to the config.g value
 G1 Z10 F600
 M98 P"/sys/lib/led.g" S"standby"

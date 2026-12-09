@@ -1,0 +1,9 @@
+; Calibration 5 - Strong Mode All
+; Y, X and diagonals in strong mode. About 1 hour.
+; Nothing may be on the bed. Skipping at the limit is expected: the macro homes and goes on.
+; Emergency Stop only if the head hits the frame or something breaks. Results: /sys/limitfinder.txt
+
+echo >"/sys/limitfinder.txt" "pattern accel speed jerk cycles dx dy result"
+M98 P"/sys/lib/cal_find.g" A1 C1
+M98 P"/sys/lib/cal_find.g" A0 C1
+M98 P"/sys/lib/cal_find.g" A2 C1

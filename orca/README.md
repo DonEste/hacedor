@@ -4,7 +4,7 @@ The custom G-code blocks of the OrcaSlicer printer profile **Hacedor** (OrcaSlic
 
 | File | Orca field (Printer settings → Machine G-code) | What it does |
 |---|---|---|
-| `machine_start.gcode` | Machine start G-code | Calls `/sys/lib/print_start.g` with the bed temperature (`B`), nozzle temperature (`H`) and filament type (`F`). The macro heats, homes, levels, applies the filament profile and purges. |
+| `machine_start.gcode` | Machine start G-code | Calls `/sys/lib/print_start.g` with the bed temperature (`B`), nozzle temperature (`H`) and filament type (`F`). The macro heats, homes, levels, applies the filament profile and purges. Then calls `/sys/lib/print_motors.g` with `S1` when the process name contains `Silencioso` (X/Y motors silent only for that print) and `S0` otherwise. |
 | `machine_end.gcode` | Machine end G-code | `M0`, which runs `sys/stop.g` on the printer. |
 | `before_layer_change.gcode` | Before layer change G-code | Resets the extruder position; on the first layer sets the "printing" LEDs. |
 | `layer_change.gcode` | Layer change G-code | Marker comment only (inherited from Orca's MyRRF preset). |
@@ -16,6 +16,10 @@ Fields that are empty in this profile, so not saved here: change filament, time-
 The first two comment lines of each file are a header added for this backup. When restoring, paste the text below them into the matching Orca field (keeping the header is harmless; it is only comments).
 
 `[...]` and `{...}` are Orca placeholders and conditions, filled in when slicing. `F"[filament_type]"` must match a folder name under `/filaments` on the printer (ABS, PETG, PLA, TPU).
+
+## Printer profile limits
+
+Machine limits of the **Hacedor** printer profile (they are written into every sliced file and override `config.g`): X/Y speed 400 mm/s, acceleration 8000 mm/s², jerk 9 mm/s. Files sliced with older limits have to be sliced again.
 
 ## Speed profiles (`process/`)
 

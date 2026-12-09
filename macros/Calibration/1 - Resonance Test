@@ -32,8 +32,8 @@ M400
 while iterations < 2
     var mode = iterations == 0 ? "stealth" : "spread"
     var chopper = iterations == 0 ? 3 : 2
-    M569 P0.5 D{var.chopper}
-    M569 P0.6 D{var.chopper}
+    M569 P0.5 D{var.chopper} V0
+    M569 P0.6 D{var.chopper} V0
     echo "Resonance test: " ^ var.mode
     G4 S1
 
@@ -55,15 +55,15 @@ while iterations < 2
         M400
         G4 S2
 
-M569 P0.5 D3 V0                             ; back to the values of config.g
-M569 P0.6 D3 V0
+M569 P0.5 D3 V94                             ; back to the values of config.g
+M569 P0.6 D3 V94
 M593 P"mzv" F40
 G1 X150 Y150 F6000
 echo "Resonance test finished"
 
 ; current limits of config.g
-M569 P0.5 D3 V43
-M569 P0.6 D3 V43
-M203 X21000 Y21000
-M201 X12000 Y12000
-M204 P12000 T12000
+M569 P0.5 D3 V94
+M569 P0.6 D3 V94
+M203 X24000 Y24000
+M201 X8000 Y8000
+M204 P5500 T8000

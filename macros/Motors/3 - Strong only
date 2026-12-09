@@ -1,0 +1,12 @@
+; Motors - Strong only
+; Always spreadCycle. Tested to 450 mm/s, 15000: the largest margin against lost steps.
+; Lasts until another of these macros is run or the board restarts (config.g = automatic).
+M400
+M569 P0.5 D2 V0 F2 B2 Y5:0
+M569 P0.6 D2 V0 F2 B2 Y5:0
+M203 X24000 Y24000
+M201 X8000 Y8000
+if !exists(global.motorMode)
+    global motorMode = "auto"
+set global.motorMode = "strong"
+echo "X/Y motors: Strong only"

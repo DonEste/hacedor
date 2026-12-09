@@ -1,6 +1,6 @@
 # Hacedor: arquitectura de la impresora
 
-Estado al 2026-12-07. Un solo cabezal (Dragonburner sobre StealthChanger).
+Estado al 2026-12-09. Un solo cabezal (Dragonburner sobre StealthChanger).
 Si cambias el cableado o `config.g`, actualiza este documento.
 
 ## 1. Sistema
@@ -140,22 +140,28 @@ En Orca, ABS imprime a 250 °C con la cama a 115 °C.
 PETG calibrado el 2026-12-08: 245 °C la primera capa y 240 el resto, flujo 0,97, pressure advance 0,05
 (`filaments/PETG/config.g`) y retracción 0,3 mm (en el perfil de impresora de Orca, vale para todos).
 
-### Velocidad y aceleración X/Y (probadas el 2026-12-08)
+### Velocidad y aceleración X/Y (medido el 2026-12-08 y 09)
 
-- Máximos: 350 mm/s y 12000 mm/s². Las pruebas pasaron hasta 450, pero a 400 se desplazaron capas imprimiendo (`M203`, `M201`, `M204` en `config.g`; Orca tiene los mismos).
-- Hasta 14000 pasó sin perder pasos; 15000 falló a 250 mm/s. A 500 mm/s los drivers avisan fase desconectada.
-- Motores en modo combinado (`M569 ... D3 V43`): silencioso hasta unos 200 mm/s (en diagonal, 140) y
-  spreadCycle por encima. Solo en silencioso el límite es 200 mm/s: a 250 resuena y a 300 pierde pasos.
-- La bobina barre la cama a 190 mm/s y `mesh.g` lo hace con 5500 mm/s².
-- Los traslados de home, nivelación, pausa, reanudar y fin van a 133 mm/s (`F8000`, `T8000`): en diagonal,
-  más rápido un motor cambia de modo a mitad del movimiento y suena mal. Al terminar aparca en X295 Y295.
+- En `config.g`: **400 mm/s, 8000 mm/s², jerk 9 mm/s**, impresión 5500 y viaje 8000. Orca tiene los mismos límites.
+- Motores X/Y en **modo automático**: silencioso (stealthChop) hasta unos 100 mm/s de motor y fuerte (spreadCycle)
+  por encima: `M569 P0.x D3 V94 F2 B2 Y5:0`. Probado con prueba larga a 450 mm/s y 9000. Con 15000 pierde pasos, y
+  cambiar de modo a unos 170 mm/s (`V55`) pierde pasos ya con 6000.
+- Probado por separado, con prueba larga: fuerte 450 mm/s, 15000 y jerk 30 (topes impuestos, no el límite real);
+  silencioso 200 mm/s, 15000 y jerk 30. Desde 210 mm/s el silencioso chilla y vibra mucho.
+- Ruido: el silencioso tiene una resonancia fuerte entre 50 y 65 mm/s (1 g). El fuerte es parejo y unos 10 dB más
+  ruidoso que el silencioso en sus zonas buenas.
+- Macros `Motors/`: **1 - Automatic (default)**, **2 - Silent only** (hasta 200 mm/s) y **3 - Strong only**. Anotan
+  el modo en `global.motorMode`.
+- El G-code de inicio de Orca llama `sys/lib/print_motors.g`: con el proceso **Silencioso** (`S1`) imprime en solo
+  silencioso; con los demás (`S0`) en automático, o en fuerte si se eligió a mano. Al terminar o cancelar, `stop.g`
+  vuelve a automático. Importa porque en solo silencioso las velocidades de los otros procesos pierden pasos.
+- La bobina barre la cama a 190 mm/s pedidos y `mesh.g` lo hace con 5500 mm/s².
+- Los traslados de home, nivelación, pausa, reanudar y fin van a 133 mm/s (`F8000`, `T8000`). Al terminar aparca en X295 Y295.
 - Jerk del extrusor 900 mm/min (15 mm/s), en `config.g` y en Orca. El firmware limita la aceleración al extruir
-  a jerk ÷ pressure advance: con 150 y PA 0,06 quedaba en unos 1200 mm/s².
-- Orca tiene tres procesos (impresión / pared exterior / desplazamiento, en mm/s²; velocidad de desplazamiento):
-  - **Silencioso**: 3000 / 2000 / 4000; 140 mm/s (los motores nunca salen del modo silencioso).
-  - **Normal.4**: 5000 / 3000 / 8000; 250 mm/s.
-  - **Rapido**: 8000 / 5000 / 12000; 350 mm/s.
-- Pruebas en las macros `Calibration/`; todas dejan al final los límites de `config.g`.
+  según ese jerk y el pressure advance: con 150 y PA 0,06 quedaba en unos 1200 mm/s².
+- Búsqueda de límites a mano en `macros/Calibration/` (lógica en `sys/lib/cal_*.g`, resultados en
+  `/sys/limitfinder.txt`): 2 a 5 en modo fuerte y 6 en silencioso. `D1` hace una prueba en seco. `M` no sirve como
+  nombre de parámetro.
 
 ## 7. Archivos y macros
 
@@ -190,7 +196,7 @@ PETG calibrado el 2026-12-08: 245 °C la primera capa y 240 el resto, flujo 0,97
 
 1. Probar a mano, mirando: `G32`, cargar y descargar filamento, y pausar / reanudar.
 2. Primera capa de prueba para confirmar la altura del TAP y la línea de purga.
-3. Confirmar el input shaping (`mzv` 40 Hz, medido a 12000 mm/s²) con una impresión de prueba. Revisar también las esquinas con las aceleraciones nuevas. La vibración de 190 Hz del modo silencioso es de milésimas de milímetro. No bajar la corriente de X/Y (1300 mA): con 900 y 700 mA se perdieron pasos y el ruido no bajó (prueba del 2026-12-08).
+3. Impresión de confirmación con los límites nuevos (nada se probó calentando ni extruyendo), mirando de paso el input shaping (`mzv` 40 Hz, medido a 8000 mm/s²). Revisar también las esquinas con las aceleraciones nuevas. La vibración de 190 Hz del modo silencioso es de milésimas de milímetro. No bajar la corriente de X/Y (1300 mA): con 900 y 700 mA se perdieron pasos y el ruido no bajó (prueba del 2026-12-08).
 4. Pressure advance de PLA, ABS y TPU (los actuales son del cabezal anterior).
 5. Flujo máximo de PETG, calibrar los otros materiales y volver a medir el skew.
 6. Confirmar la posición de los motores 0.5 y 0.6.

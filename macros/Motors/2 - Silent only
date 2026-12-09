@@ -1,0 +1,12 @@
+; Motors - Silent only
+; Always stealthChop. Tested to 200 mm/s; above 210 it squeals, so keep prints slower.
+; Lasts until the current print ends (stop.g goes back to automatic) or the board restarts.
+M400
+M569 P0.5 D3 V0 F3 B0 Y5:0
+M569 P0.6 D3 V0 F3 B0 Y5:0
+M203 X12000 Y12000
+M201 X8000 Y8000
+if !exists(global.motorMode)
+    global motorMode = "auto"
+set global.motorMode = "silent"
+echo "X/Y motors: Silent only"

@@ -7,3 +7,6 @@
 
 ; Call our custom print_start macro, passing the Bed (B) and Hotend (H) temperatures
 M98 P"/sys/lib/print_start.g" B[first_layer_bed_temperature] H[first_layer_temperature] F"[filament_type]"
+
+; Motor mode: the Silencioso process prints with the X/Y motors always silent
+M98 P"0:/sys/lib/print_motors.g" S{if print_preset=~/.*Silencioso.*/}1{else}0{endif}
