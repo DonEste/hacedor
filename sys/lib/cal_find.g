@@ -118,9 +118,7 @@ if var.ok > 0
     set var.j900 = global.calFail ? "lost steps" : "ok"
 
 M400
-M569 P0.5 D3 V94                         ; motor mode of config.g
-M569 P0.6 D3 V94
-M203 X{var.speed0} Y{var.speed0}
+M98 P"0:/macros/Motors/1 - Silent only (default)"   ; motor mode and speed limit of config.g
 M201 X{var.accel0} Y{var.accel0}
 M204 P5500 T8000                         ; print and travel values of config.g
 M566 X{var.jerk0} Y{var.jerk0}

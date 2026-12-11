@@ -11,9 +11,7 @@ G90                               ; Absolute positioning
 G1 X295 Y295 F8000               ; Park head short of the endstops
 G1 Z{min(move.axes[2].userPosition + 49, move.axes[2].max)} F720  ; Move head further up (clamped to Z max)
 
-if exists(global.motorMode)                 ; a silent-only print ends: back to the automatic mode
-    if global.motorMode == "silent"
-        M98 P"0:/macros/Motors/1 - Automatic (default)"
+M98 P"0:/macros/Motors/1 - Silent only (default)"   ; back to the quiet default (a Rapido print ends in spreadCycle)
 
 ; ── Shutdown ──────────────────────────────────────────────────────
 M221 S100                         ; Reset flow

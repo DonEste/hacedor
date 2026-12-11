@@ -55,15 +55,11 @@ while iterations < 2
         M400
         G4 S2
 
-M569 P0.5 D3 V94                             ; back to the values of config.g
-M569 P0.6 D3 V94
+M98 P"0:/macros/Motors/1 - Silent only (default)"   ; back to the mode of config.g
 M593 P"mzv" F40
 G1 X150 Y150 F6000
 echo "Resonance test finished"
 
 ; current limits of config.g
-M569 P0.5 D3 V94
-M569 P0.6 D3 V94
-M203 X24000 Y24000
-M201 X8000 Y8000
+M98 P"0:/macros/Motors/1 - Silent only (default)"
 M204 P5500 T8000

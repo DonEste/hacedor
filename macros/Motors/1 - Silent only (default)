@@ -1,0 +1,14 @@
+; Motors - Silent only (default)
+; Always stealthChop (D3 V0): the mode never changes while moving. Capped at 170 mm/s per motor, the quiet limit
+; measured on 2026-12-08: 180 mm/s +9 dB, 190 +14 dB and 1.2 g, 210 squeals. In a 45 degree diagonal one motor
+; runs 1.41 times faster than the head, so the head is limited to about 120 mm/s there.
+; This is the default (config.g). The Silencioso and Normal processes use it; stop.g puts it back after any print.
+M400
+M569 P0.5 D3 V0 F3 B0 Y5:0
+M569 P0.6 D3 V0 F3 B0 Y5:0
+M203 X10200 Y10200
+M201 X8000 Y8000
+if !exists(global.motorMode)
+    global motorMode = "silent"
+set global.motorMode = "silent"
+echo "X/Y motors: Silent only (stealthChop), up to 170 mm/s"

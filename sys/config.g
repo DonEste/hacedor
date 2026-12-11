@@ -26,8 +26,8 @@ M569 P0.0 S0 D3 V0                                                  ; driver 0.0
 M569 P0.1 S1 D3 V0                                                  ; driver 0.1 goes forwards (Z axis)
 M569 P0.2 S1 D3 V0                                                  ; driver 0.2 goes forwards (Z axis)
 M569 P0.3 S0 D3 V0                                                  ; driver 0.3 goes backwards (Z axis)
-M569 P0.5 S1 D3 V94 F2 B2 Y5:0                                       ; X motor: silent below ~100 mm/s, spreadCycle above
-M569 P0.6 S0 D3 V94 F2 B2 Y5:0                                       ; Y motor: same (measured 2026-12-08)
+M569 P0.5 S1 D3 V0 F3 B0 Y5:0                                         ; X motor: stealthChop all the time, never switches (the Rapido process uses spreadCycle)
+M569 P0.6 S0 D3 V0 F3 B0 Y5:0                                         ; Y motor: same
 M569 P124.0 S1 D3 V0                                                ; extruder (Sherpa Micro) on toolboard 124
 
 ; Axes
@@ -37,9 +37,10 @@ M906 X1300 Y1300 Z900                                               ; set axis d
 M92 X80 Y80 Z400                                                    ; configure steps per mm
 M208 X0:300 Y0:300 Z0:250                                           ; set minimum and maximum axis limits
 M566 X540 Y540 Z12                                                  ; set maximum instantaneous speed changes (mm/min)
-M203 X24000 Y24000 Z1200                                            ; max speeds (mm/min): 400 mm/s per motor, passed 450
-M201 X8000 Y8000 Z1000                                              ; max accelerations: passed 9000 with the mode switch
+M203 X10200 Y10200 Z1200                                            ; max speeds (mm/min): 170 mm/s per motor, the quiet limit of stealthChop; Rapido raises it to 400
+M201 X8000 Y8000 Z1000                                              ; max accelerations: 15000 passed in a fixed mode, 8000 kept with margin
 M204 P5500 T8000                                                    ; printing and travel acceleration
+global motorMode = "silent"                                          ; X/Y motor mode, see macros/Motors
 
 ; Extruders
 M584 E124.0                                                         ; extruder on toolboard 124
