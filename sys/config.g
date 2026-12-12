@@ -38,7 +38,7 @@ M92 X80 Y80 Z400                                                    ; configure 
 M208 X0:300 Y0:300 Z0:250                                           ; set minimum and maximum axis limits
 M566 X540 Y540 Z12                                                  ; set maximum instantaneous speed changes (mm/min)
 M203 X10200 Y10200 Z1200                                            ; max speeds (mm/min): 170 mm/s per motor, the quiet limit of stealthChop; Rapido raises it to 400
-M201 X8000 Y8000 Z1000                                              ; max accelerations: 15000 passed in a fixed mode, 8000 kept with margin
+M201 X12000 Y12000 Z1000                                            ; max accelerations: 15000 passed in a fixed mode, 12000 kept with margin
 M204 P5500 T8000                                                    ; printing and travel acceleration
 global motorMode = "silent"                                          ; X/Y motor mode, see macros/Motors
 

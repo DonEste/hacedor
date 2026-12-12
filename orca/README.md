@@ -19,7 +19,7 @@ The first two comment lines of each file are a header added for this backup. Whe
 
 ## Printer profile limits
 
-Machine limits of the **Hacedor** printer profile (they are written into every sliced file and override `config.g`): X/Y speed 400 mm/s, acceleration 8000 mm/s², jerk 9 mm/s. Files sliced with older limits have to be sliced again.
+Machine limits of the **Hacedor** printer profile (they are written into every sliced file and override `config.g`): X/Y speed 400 mm/s, acceleration 12000 mm/s², jerk 9 mm/s. Files sliced with older limits have to be sliced again.
 
 ## Speed profiles (`process/`)
 

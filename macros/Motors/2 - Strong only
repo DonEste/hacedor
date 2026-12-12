@@ -6,7 +6,7 @@ M400
 M569 P0.5 D2 V0 F2 B2 Y5:0
 M569 P0.6 D2 V0 F2 B2 Y5:0
 M203 X24000 Y24000
-M201 X8000 Y8000
+M201 X12000 Y12000
 if !exists(global.motorMode)
     global motorMode = "silent"
 set global.motorMode = "strong"

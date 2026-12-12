@@ -142,7 +142,7 @@ PETG calibrado el 2026-12-08: 245 °C la primera capa y 240 el resto, flujo 0,97
 
 ### Velocidad y aceleración X/Y (medido el 2026-12-08 y 09)
 
-- En `config.g` (modo silencioso fijo): **170 mm/s por motor, 8000 mm/s², jerk 9 mm/s**, impresión 5500 y viaje 8000. El proceso Rapido sube a 400 mm/s en spreadCycle fijo. Orca tiene los límites de 400 mm/s.
+- En `config.g` (modo silencioso fijo): **170 mm/s por motor, 12000 mm/s², jerk 9 mm/s**, impresión 5500 y viaje 8000. El proceso Rapido sube a 400 mm/s en spreadCycle fijo. Orca tiene los límites de 400 mm/s.
 - Motores X/Y con **un modo fijo, sin cambio de modo mientras se mueve** (decidido el 2026-12-11): el modo automático
   (`V94`, cambia a ~96 mm/s de motor) cruzaba el umbral unas mil veces por minuto en una impresión y hacía ruidos raros y
   marcas en la pieza. El datasheet del TMC2209 (cap. 6.5) avisa de que cambiar de modo en movimiento produce un tirón de
