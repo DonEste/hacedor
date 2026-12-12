@@ -1,0 +1,7 @@
+; Calibration 3 - Strong Mode X
+; Speed and acceleration limits along X with the motors in strong mode. About 20 minutes.
+; Nothing may be on the bed. Skipping at the limit is expected: the macro homes and goes on.
+; Emergency Stop only if the head hits the frame or something breaks. Results: /sys/limitfinder.txt
+
+echo >"/sys/limitfinder.txt" "pattern accel speed jerk cycles dx dy result"
+M98 P"/sys/lib/cal_find.g" A0 C1
