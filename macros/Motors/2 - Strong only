@@ -1,0 +1,13 @@
+; Motors - Strong only
+; Always spreadCycle (D2): the mode never changes while moving. Tested to 450 mm/s, 15000. It is loud (the chopper
+; whines at 8 to 20 kHz, even standing still), so it is only for the Rapido process.
+; Lasts until another of these macros is run or the board restarts; stop.g puts the default back after a print.
+M400
+M569 P0.5 D2 V0 F2 B2 Y5:0
+M569 P0.6 D2 V0 F2 B2 Y5:0
+M203 X24000 Y24000
+M201 X12000 Y12000
+if !exists(global.motorMode)
+    global motorMode = "silent"
+set global.motorMode = "strong"
+echo "X/Y motors: Strong only (spreadCycle), up to 400 mm/s"

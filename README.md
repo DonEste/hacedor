@@ -21,12 +21,14 @@ hacedor/
 │   ├── truelevel_tap.g      # Same leveling with TAP (reference and fallback)
 │   ├── mesh.g               # G29: calibrate the eddy probe against TAP and scan the bed
 │   ├── homeall.g / homex.g / homey.g / homez.g
-│   ├── stop.g               # Job end: park, heaters off, LEDs
+│   ├── stop.g               # Job end: park, heaters off, LEDs, motors back to the silent default
 │   ├── pause.g / resume.g   # Park and return to the paused position
 │   ├── tpost0.g
 │   ├── filaments.csv        # Filament loaded in each extruder
 │   └── lib/                 # Helper macros called by the files above (not shown in DWC)
 │       ├── print_start.g    # Slicer start: apply filament profile, heat, home, level, purge
+│       ├── print_motors.g   # Slicer start: X/Y motor mode of this print (strong only for Rapido, silent only otherwise)
+│       ├── cal_*.g          # Speed, acceleration, jerk and noise tests with lost step checks
 │       ├── led.g            # All LED states (heating, printing, done, error...)
 │       ├── breathe.g        # Heat-wait with pulsing LEDs and safety timeout
 │       ├── filament_load.g / filament_unload.g
@@ -34,7 +36,8 @@ hacedor/
 ├── filaments/               # Per-filament files used by DWC's Load/Unload and print_start
 │   └── ABS/ PETG/ PLA/ TPU/ # config.g (pressure advance), load.g, unload.g
 ├── macros/                  # Macros shown in DWC (LEDs, filament sensor, probe offset...)
-│   └── Calibration/         # Resonance, noise and speed/acceleration tests (they move the head)
+│   ├── Motors/              # X/Y motor mode: silent only (default), strong only, automatic (experiments only)
+│   └── Calibration/         # Resonance and speed/acceleration tests (they move the head)
 └── orca/                    # OrcaSlicer custom G-code: start, end, layer change, pause (see orca/README.md)
 ```
 

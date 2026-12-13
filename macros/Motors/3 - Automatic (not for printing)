@@ -1,0 +1,13 @@
+; Motors - Automatic (NOT for printing)
+; stealthChop below about 100 mm/s of motor speed and spreadCycle above (V94). In a print the driver crosses that
+; speed about a thousand times a minute: strange noises and marks on the part (2026-12-11). Kept only for experiments.
+; Lasts until another of these macros is run or the board restarts; stop.g puts the default back after a print.
+M400
+M569 P0.5 D3 V94 F2 B2 Y5:0
+M569 P0.6 D3 V94 F2 B2 Y5:0
+M203 X24000 Y24000
+M201 X8000 Y8000
+if !exists(global.motorMode)
+    global motorMode = "silent"
+set global.motorMode = "auto"
+echo "X/Y motors: Automatic (not for printing)"
