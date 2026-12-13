@@ -5,7 +5,7 @@
 ; Example: M98 P"/sys/lib/print_start.g" B60 H210 F"PETG"   (slicer start G-code)
 
 ; ── Phase 1: Heating ──────────────────────────────────────────────
-M98 P"/sys/lib/led.g" S"heating"       ; LEDs: Orange (heating)
+M98 P"/sys/lib/led.g" S"auto"          ; status lights back to automatic
 M83                               ; Relative extruder moves
 
 ; Apply the filament profile named by the slicer (pressure advance) so it never depends on what was last loaded
@@ -35,13 +35,12 @@ G32                               ; home, quad gantry level and mesh bed compens
 M400                              ; Ensure all probing moves complete
 
 ; ── Phase 3: Final Heat ───────────────────────────────────────────
-M98 P"/sys/lib/led.g" S"heating"       ; LEDs: Orange (heating)
 var targetTemp = {param.H}
 M104 S{var.targetTemp}             ; Start heating (non-blocking)
 G1 X0 Y0 Z2 F2000                ; Park at front-left corner
 
-; Pulse the LEDs while heating (rise step 5, fall step 5, 10 ms between steps)
-M98 P"/sys/lib/breathe.g" T{var.targetTemp} U5 D5 W10
+; Wait with a safety timeout (the lights breathe by themselves while heating)
+M98 P"/sys/lib/breathe.g" T{var.targetTemp}
 
 M109 S{var.targetTemp}             ; Final block wait
 M400                              ; Ensure temp is stable
@@ -58,4 +57,4 @@ G1 Y100 E3 F1000                  ; intro line 2
 G92 E0                            ; reset extruder position
 
 ; ── Phase 5: Start Printing ───────────────────────────────────────
-M98 P"/sys/lib/led.g" S"printing"      ; LEDs: Red logo + White nozzle
+M98 P"/sys/lib/led.g" S"printing"      ; print colors (by layer), LED bar off

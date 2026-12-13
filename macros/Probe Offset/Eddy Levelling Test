@@ -9,6 +9,7 @@ if heat.heaters[1].current > 180
 
 G28
 M98 P"truelevel_tap.g"                   ; reference: gantry levelled with TAP
+M98 P"/sys/lib/led.g" S"calibrating"
 G28 Z                                    ; fresh Z zero with TAP
 
 ; calibrate the eddy probe at the bed centre (same as mesh.g)
@@ -62,4 +63,5 @@ G30 K1 P3 X30 Y30 Z-99999 H-0.026 S-1
 
 M558 K1 H5 F300:300:11400                ; back to the config.g values
 G1 Z20 F600
+M98 P"/sys/lib/led.g" S"done"
 echo "Eddy test finished: copy the console lines"

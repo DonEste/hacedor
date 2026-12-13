@@ -15,7 +15,8 @@ hacedor/
 ├── sys/                     # RepRapFirmware system files
 │   ├── config.g             # Main printer configuration
 │   ├── config-override.g    # Values saved with M500 P31 (probe offsets, heater models)
-│   ├── daemon.g             # Background loop: Raspberry Pi temperature control of the board/Pi fan
+│   ├── daemon.g             # Background loop: status lights, and Raspberry Pi cooling every 15 s
+│   ├── M1150.g              # Custom M1150 command: status lights by hand, per toolhead
 │   ├── bed.g                # G32: heat, quad gantry leveling, mesh
 │   ├── truelevel.g          # Quad Z motor leveling (eddy probe, with per-corner corrections)
 │   ├── truelevel_tap.g      # Same leveling with TAP (reference and fallback)
@@ -29,13 +30,15 @@ hacedor/
 │       ├── print_start.g    # Slicer start: apply filament profile, heat, home, level, purge
 │       ├── print_motors.g   # Slicer start: X/Y motor mode of this print (strong only for Rapido, silent only otherwise)
 │       ├── cal_*.g          # Speed, acceleration, jerk and noise tests with lost step checks
-│       ├── led.g            # All LED states (heating, printing, done, error...)
-│       ├── breathe.g        # Heat-wait with pulsing LEDs and safety timeout
+│       ├── led.g            # Macros tell the status lights what they are doing
+│       ├── led_init.g       # State variables of the status lights (run by config.g)
+│       ├── pi_fan.g         # Raspberry Pi cooling with the board fan
+│       ├── breathe.g        # Heat-wait with a safety timeout
 │       ├── filament_load.g / filament_unload.g
 │       └── filament_sensor.g
 ├── filaments/               # Per-filament files used by DWC's Load/Unload and print_start
 │   └── ABS/ PETG/ PLA/ TPU/ # config.g (pressure advance), load.g, unload.g
-├── macros/                  # Macros shown in DWC (LEDs, filament sensor, probe offset...)
+├── macros/                  # Macros shown in DWC (LEDs on/off/demo/test, filament sensor, probe offset...)
 │   ├── Motors/              # X/Y motor mode: silent only (default), strong only, automatic (experiments only)
 │   └── Calibration/         # Resonance and speed/acceleration tests (they move the head)
 └── orca/                    # OrcaSlicer custom G-code: start, end, layer change, pause (see orca/README.md)
@@ -63,6 +66,39 @@ Define the movements, endstop triggers, and Z-probe behaviors to safely referenc
 ### 4. Pause & Resume (`pause.g`, `resume.g`)
 * **`pause.g`**: Retracts filament, lifts the print head, and parks the nozzle in a safe position to prevent melting the model.
 * **`resume.g`**: Restores the print temperature, moves back to the last coordinate and primes the extruder.
+
+---
+
+## 💡 Status lights
+
+Each toolhead has 3 RGBW Neopixels: **LEDs 1 and 2 light the nozzle, LED 3 is the logo**. They are full white from
+power-on and then show what the printer is doing.
+
+| Situation | Nozzle | Logo |
+|---|---|---|
+| Idle, print start and layer 1 | full white | full white |
+| Layer 2 | full white | red |
+| Layer 3 onwards | red | red |
+| Heating (outside the print layers) | breathing orange | breathing orange |
+| Temperature reached (20 s), print finished (10 min) | green | green |
+| Homing | cyan | cyan |
+| Gantry levelling and bed mesh | blue | blue |
+| Calibration (PID, resonance, limits, eddy coil) | magenta | magenta |
+| Paper test | white | magenta |
+| Filament load / unload | white | amber |
+| Needs you: paused or a message box | white | blinking amber |
+| Fault: heater, aborted print, error | blinking red | blinking red |
+
+* **By hand, per toolhead like heaters and fans:** `M1150 S"off" T1`, `M1150 S"red"`, `M1150 S"auto"`, `M1150` (report).
+  Macros: **LEDs On / Off / Demo / Color Test**.
+* **How it works:** `sys/daemon.g` watches the object model and is the only painter; macros just announce what they are
+  doing through `sys/lib/led.g`. The layer comes from the `;LAYER_CHANGE` comments of the sliced file.
+* **Settings:** brightness, layer numbers and the green time are globals in `sys/config.g`; colors are the `nozzle` and
+  `logo` tables in `daemon.g`.
+* **Cost (SBC mode, Pi 3B+):** about 3 % of one core when idle, about 25 % while breathing. A change shows within 1.5 s.
+  Motion is not paused.
+* **Second toolhead:** uncomment the `M950 E1` line in `config.g`, set `ledStripOfTool = {0, 1}` and wait for the third
+  CAN board at startup. Details (in Spanish) in [sys/ARQUITECTURA.md](sys/ARQUITECTURA.md), section 8.
 
 ---
 

@@ -109,11 +109,21 @@ M570 H1 P4 T15
 ; Miscellaneous
 M501                                                                ; load saved parameters from non-volatile memory
 T0                                                                  ; select first tool
-; Neopixels: none connected for now. To enable a strip, uncomment its M950 line and set global.ledCount
-;M950 E0 C"124.rgbled" T2 U3                                        ; Dragonburner Neopixels (3 x RGBW)
-;M950 E0 C"io3.out" T2 U25                                          ; 25-LED RGBW strip on IO_3 (ledCount = 25)
+; Neopixels = status lights (painted by sys/daemon.g, controlled with sys/lib/led.g or M1150).
+; One strip per toolhead: LEDs 1 and 2 light the nozzle, LED 3 is the logo. All RGBW.
+M950 E0 C"124.rgbled" T2 U3                                         ; toolhead T0
+;M950 E1 C"125.rgbled" T2 U3                                        ; second toolhead (T1), when fitted
+;M950 E2 C"io3.out" T2 U25                                          ; free: 25-LED RGBW strip on IO_3
 if !exists(global.ledCount)
-    global ledCount = 0                                             ; LEDs on strip 0 (0 = none), used by sys/lib/led.g
+    global ledCount = 3                                             ; LEDs on each toolhead strip
+if !exists(global.ledStripOfTool)
+    global ledStripOfTool = {0, -1}                                 ; strip (M950 E) of each tool, -1 = none
+    global ledNozzleCount = 2                                       ; the first ones light the nozzle, the rest are logo
+    global ledBrightness = 255                                      ; 0-255, applies to every color
+    global ledLogoLayer = 2                                         ; print layer where the logo turns red
+    global ledPrintLayer = 3                                        ; print layer where everything turns red
+    global ledDoneSeconds = 600                                     ; how long it stays green after a print
+M98 P"/sys/lib/led_init.g"                                          ; state variables, everything white
 
 ; Filament monitor: not installed on the new carriage. When fitted, set global.filamentSensor = true
 ; and update the pin in sys/lib/filament_sensor.g (e.g. "124.io2.in")

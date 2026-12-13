@@ -5,18 +5,17 @@
 if !exists(param.T)
     abort "Error: Missing T parameter (temperature). Usage: M98 P""/sys/lib/filament_unload.g"" T210"
 
-M98 P"/sys/lib/led.g" S"heating"
+M98 P"/sys/lib/led.g" S"filament"
 M104 S{param.T}                    ; start heating (non-blocking)
 M98 P"/sys/lib/breathe.g" T{param.T}
 M109 S{param.T}
 
-M98 P"/sys/lib/led.g" S"action"
 M83                                ; relative extruder moves
 G1 E10 F150                        ; push a little so the tip is molten and even
 G1 E-25 F1800                      ; quick pull: forms the tip
 G1 E-90 F900                       ; bring it out of the gears
 M400
-M98 P"/sys/lib/led.g" S"done"
+M98 P"/sys/lib/led.g" S"done" D5
 G4 S3
 
 if job.duration != null

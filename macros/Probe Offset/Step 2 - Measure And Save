@@ -16,4 +16,5 @@ if sensors.probes[0].triggerHeight > 0.3 || sensors.probes[0].triggerHeight < -3
     abort "TAP trigger height " ^ sensors.probes[0].triggerHeight ^ " looks wrong: NOT saved. Repeat Step 1 and 2."
 
 M500 P31                                 ; save to config-override.g
+M98 P"/sys/lib/led.g" S"done"
 echo "TAP trigger height saved: " ^ sensors.probes[0].triggerHeight

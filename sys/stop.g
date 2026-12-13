@@ -2,7 +2,6 @@
 ; called when a print job finishes
 
 M400                              ; Wait for final print moves to complete
-M98 P"/sys/lib/led.g" S"done"          ; LED: Green (done)
 
 G91                               ; Relative positioning
 G1 E-2 F900                       ; Retract a bit
@@ -22,6 +21,3 @@ M107                              ; Turn off part cooling fan
 ; ── Disable filament sensor (no point monitoring after print) ────
 M98 P"/sys/lib/filament_sensor.g" S0
 
-; ── LED lifecycle: done → standby ────────────────────────────────
-G4 S10                            ; Show green "done" for 10 seconds
-M98 P"/sys/lib/led.g" S"standby"       ; Restore standby (logo off, nozzle white)

@@ -45,6 +45,8 @@ var first = var.strong ? 150 : 100
 var step = var.strong ? 50 : 20
 var last = var.strong ? 450 : 200
 
+M98 P"/sys/lib/led.g" S"calibrating"
+
 ; one mode for the whole test: no switching during moves
 M569 P0.5 D{var.strong ? 2 : 3} V0
 M569 P0.6 D{var.strong ? 2 : 3} V0
@@ -125,6 +127,7 @@ M566 X{var.jerk0} Y{var.jerk0}
 if !global.calDry
     G1 X150 Y150 F6000
 
+M98 P"/sys/lib/led.g" S"done"
 echo >>"/sys/limitfinder.txt" "RESULT pattern", param.A, "mode", param.C, "maxSpeed", var.vmax, "maxAccel", var.amax, "validated", var.v, var.ok, "jerk540", var.j540, "jerk900", var.j900
 echo "Limit finder result, pattern " ^ param.A ^ (var.strong ? " strong" : " silent") ^ ": speed limit " ^ var.vmax ^ ", accel limit " ^ var.amax ^ " at " ^ var.v ^ " mm/s; validated " ^ var.ok ^ "; jerk 540 " ^ var.j540 ^ ", jerk 900 " ^ var.j900
 set global.calDry = false

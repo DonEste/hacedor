@@ -6,7 +6,7 @@ The custom G-code blocks of the OrcaSlicer printer profile **Hacedor** (OrcaSlic
 |---|---|---|
 | `machine_start.gcode` | Machine start G-code | Calls `/sys/lib/print_start.g` with the bed temperature (`B`), nozzle temperature (`H`) and filament type (`F`). The macro heats, homes, levels, applies the filament profile and purges. Then calls `/sys/lib/print_motors.g` with `S2` when the process name contains `Rapido` (X/Y motors in spreadCycle for the whole print) and `S1` otherwise (stealthChop for the whole print, up to 170 mm/s per motor). The motor mode never changes while moving. |
 | `machine_end.gcode` | Machine end G-code | `M0`, which runs `sys/stop.g` on the printer. |
-| `before_layer_change.gcode` | Before layer change G-code | Resets the extruder position; on the first layer sets the "printing" LEDs. |
+| `before_layer_change.gcode` | Before layer change G-code | Resets the extruder position; on the first layer switches the LED bar off (`led.g` `"printing"`). The toolhead light colors by layer are decided by the printer itself. |
 | `layer_change.gcode` | Layer change G-code | Marker comment only (inherited from Orca's MyRRF preset). |
 | `pause.gcode` | Pause G-code | `M226`, which runs `sys/pause.g`. |
 | `filament_start.gcode` / `filament_end.gcode` | Filament settings → Advanced | Orca's default comments, the same for every filament. |
