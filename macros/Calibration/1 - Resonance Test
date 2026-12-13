@@ -6,6 +6,7 @@
 if job.duration != null
     abort "Resonance test: not during a print"
 
+M98 P"/sys/lib/led.g" S"calibrating"
 G28
 G90
 G1 Z50 F1200
@@ -58,6 +59,7 @@ while iterations < 2
 M98 P"0:/macros/Motors/1 - Silent only (default)"   ; back to the mode of config.g
 M593 P"mzv" F40
 G1 X150 Y150 F6000
+M98 P"/sys/lib/led.g" S"done"
 echo "Resonance test finished"
 
 ; current limits of config.g

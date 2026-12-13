@@ -1,6 +1,6 @@
 # Hacedor: arquitectura de la impresora
 
-Estado al 2026-12-09. Un solo cabezal (Dragonburner sobre StealthChanger).
+Estado al 2026-12-13. Un solo cabezal (Dragonburner sobre StealthChanger).
 Si cambias el cableado o `config.g`, actualiza este documento.
 
 ## 1. Sistema
@@ -90,7 +90,7 @@ Si cambias el cableado o `config.g`, actualiza este documento.
 | `124.io1.in` | Sensor **TAP**. Lee 0 en reposo y 1 al levantarse la boquilla |
 | `124.io0.in` | Libre |
 | `124.io2.in` | Libre (previsto para el sensor de filamento) |
-| `124.rgbled` | 2 Neopixels del Dragonburner (tira 0, `M950 E0`; prueba: macro `LEDs Color Test`) |
+| `124.rgbled` | 3 Neopixels del Dragonburner: luces de estado (tira 0, `M950 E0`; ver sección 8) |
 | `124.i2c.ldc1612` | Bobina eddy integrada |
 | Acelerómetro | Integrado (orientación `I16`) |
 
@@ -174,8 +174,10 @@ PETG calibrado el 2026-12-08: 245 °C la primera capa y 240 el resto, flujo 0,97
 - `sys/config.g`: configuración principal.
 - `sys/config-override.g`: lo que guarda `M500` (offsets de las sondas y modelos de calentador).
   **Tiene prioridad sobre `config.g`**: si cambias un offset en `config.g`, guarda también con `M500 P31`.
-- `sys/daemon.g`: ventilador de la Raspberry según su temperatura.
-- `sys/lib/`: luces, calentamiento, carga y descarga de filamento, inicio de impresión.
+- `sys/daemon.g`: bucle de fondo que pinta las luces de estado y, cada 15 s, llama `sys/lib/pi_fan.g`
+  (ventilador de la Raspberry según su temperatura).
+- `sys/M1150.g`: el comando `M1150` para las luces.
+- `sys/lib/`: luces (`led.g`, `led_init.g`), calentamiento, carga y descarga de filamento, inicio de impresión.
 - `filaments/ABS, PETG, PLA, TPU`: pressure advance y temperaturas por material. El *skew* (escuadra del
   marco) está en `config.g`, igual para todos.
 - Macros `Probe Offset/`:
@@ -184,11 +186,72 @@ PETG calibrado el 2026-12-08: 245 °C la primera capa y 240 el resto, flujo 0,97
   - **Step 1** muestra Z 3 mm más alto que lo real, para poder bajar con los botones de DWC.
   - **Eddy Drive Level**: busca el nivel de la bobina y lo informa; para usarlo hay que copiarlo a la línea
     `M558.2` de `config.g`.
-- Otras macros: LEDs On / Off, LEDs Color Test, Move To Front, Filament Sensor On / Off (sin efecto hasta instalar el sensor).
-- Neopixels del cabezal: activos (`global.ledCount = 2`); `sys/lib/led.g` pone un color según el estado de la impresora.
+- Otras macros: LEDs On / Off / Demo / Color Test, Move To Front, Filament Sensor On / Off (sin efecto hasta instalar el sensor).
+- Neopixels del cabezal: activos, como luces de estado (sección 8).
 - Sensor de filamento: soporte listo pero desactivado (`global.filamentSensor` y líneas comentadas en `config.g`).
 
-## 8. Cuidados
+## 8. Luces de estado
+
+Cada cabezal tiene 3 Neopixels RGBW en serie: **el LED 1 y el 2 apuntan a la boquilla** y **el LED 3 es el
+logo** (arriba). Se encienden en blanco al encender la impresora y después muestran lo que está haciendo.
+
+| Qué está pasando | Boquilla (LED 1 y 2) | Logo (LED 3) |
+|---|---|---|
+| Reposo, inicio y primera capa | blanco total (RGB + W) | blanco total |
+| Capa 2 | blanco | **rojo** |
+| Capa 3 en adelante (imprimiendo) | **rojo** | **rojo** |
+| Calentando la cama o la boquilla (fuera de las capas) | naranjo respirando | naranjo respirando |
+| Llegó a la temperatura (20 s) o impresión terminada (10 min) | verde | verde |
+| Homing | cian | cian |
+| Nivelado del gantry y mesh | azul | azul |
+| Calibración (PID, resonancia, límites, bobina eddy) | magenta | magenta |
+| Prueba del papel (altura del TAP) | blanco | magenta |
+| Cargar o descargar filamento | blanco | amarillo |
+| Te necesita: pausa o pregunta en pantalla | blanco | amarillo parpadeando |
+| Falla: calentador, impresión abortada o error | rojo parpadeando | rojo parpadeando |
+| Apagadas a mano | apagado | apagado |
+
+- Cancelar una impresión vuelve a blanco (no a verde).
+- La falla parpadea hasta una nueva impresión o `LEDs On`; la de un calentador, hasta borrarla (`M562`).
+- Si la placa del cabezal no responde o hay parada de emergencia, las luces no se pueden actualizar.
+
+### Mandarlas a mano
+
+| En la consola | Qué hace |
+|---|---|
+| `M1150 S"white"` (`"red"`, `"green"`, `"blue"`, `"off"`) | Deja ese color en todos los cabezales |
+| `M1150 S"off" T1` | Igual, pero solo en el cabezal `T1` (como `M104 T1`) |
+| `M1150 S"auto"` | Vuelve a automático |
+| `M1150` | Dice qué muestra cada cabezal |
+
+Macros: **LEDs On** (vuelve a automático y enciende la barra), **LEDs Off** (apaga hasta `LEDs On` o una
+nueva impresión), **LEDs Demo** (recorre los estados, sin mover ni calentar) y **LEDs Color Test**.
+`M150` directo funciona, pero se repinta con el siguiente cambio de estado.
+
+### Cómo funciona
+
+- `sys/daemon.g` mira la impresora (impresión, capa, calentadores, pausa, mensajes) y es **el único que
+  pinta**. Las macros solo avisan: `M98 P"/sys/lib/led.g" S"homing"` … `S"standby"` (ver el encabezado de `led.g`).
+- La capa sale de las marcas `;LAYER_CHANGE` que Orca escribe en el archivo. Un archivo sin esas marcas
+  se queda en blanco durante toda la impresión.
+- Ajustes en `config.g`: `ledBrightness`, `ledLogoLayer`, `ledPrintLayer`, `ledDoneSeconds`. Los colores de
+  cada estado están en las tablas `nozzle` y `logo` de `daemon.g`.
+- Después de editar `daemon.g`: `set global.daemonReload = true`.
+- Un cambio tarda hasta 1,5 s en verse. No frena los motores. En modo SBC cada línea de `daemon.g` cuesta
+  unos 8 ms, así que el bucle está escrito para ejecutar pocas: en reposo usa cerca del 3 % de un núcleo de la
+  Raspberry y respirando cerca del 25 %. Conviene mantenerlo así si se le agregan cosas.
+
+### Segundo cabezal (cuando se instale)
+
+1. La segunda placa va en otra dirección CAN (por ejemplo `125`) y con la misma versión de firmware.
+2. En `config.g`, descomentar `M950 E1 C"125.rgbled" T2 U3` y poner `global ledStripOfTool = {0, 1}`.
+3. En `config.g`, esperar también esa placa al arrancar (`while #boards < 3`).
+4. Con su herramienta `T1` definida (`M563 P1`), tiene luces propias (`M1150 ... T1`), respira cuando calienta
+   **su** boquilla y muestra los estados de la máquina igual que `T0`.
+
+Por decidir entonces: si el cabezal estacionado debe quedar apagado o tenue mientras imprime el otro.
+
+## 9. Cuidados
 
 - Apaga con el botón de apagado de DWC (*Shut down*) y espera antes de cortar la corriente. Un corte
   brusco ya dejó archivos vacíos en la tarjeta una vez.
@@ -198,7 +261,7 @@ PETG calibrado el 2026-12-08: 245 °C la primera capa y 240 el resto, flujo 0,97
   `Duet3Firmware_SHT36MAX3.uf2` no viene con los paquetes de Duet ni está en `firmware/`. Las dos placas
   deben quedar en la misma versión.
 
-## 9. Pendiente (calibración, necesita impresiones)
+## 10. Pendiente (calibración, necesita impresiones)
 
 1. Probar a mano, mirando: `G32`, cargar y descargar filamento, y pausar / reanudar.
 2. Primera capa de prueba para confirmar la altura del TAP y la línea de purga.

@@ -1,0 +1,46 @@
+; LEDs Demo - shows every look of the status lights, 4 s each, with a notice. Nothing moves or heats.
+
+if job.duration != null
+    abort "LEDs demo: not during a print"
+if !exists(global.ledShown)
+    abort "LEDs demo: no status lights configured (see config.g)"
+
+M98 P"/sys/lib/led.g" L"white"
+echo "1/12 Reposo y capa 1: todo blanco"
+G4 S4
+M98 P"/sys/lib/led.g" L"layer2"
+echo "2/12 Capa 2: boquilla blanca, logo rojo"
+G4 S4
+M98 P"/sys/lib/led.g" L"printing"
+echo "3/12 Imprimiendo (capa 3 en adelante): todo rojo"
+G4 S4
+M98 P"/sys/lib/led.g" L"heating"
+echo "4/12 Calentando: naranjo respirando"
+G4 S6
+M98 P"/sys/lib/led.g" L"ready"
+echo "5/12 Listo / impresion terminada: verde"
+G4 S4
+M98 P"/sys/lib/led.g" L"homing"
+echo "6/12 Homing: cian"
+G4 S4
+M98 P"/sys/lib/led.g" L"mesh"
+echo "7/12 Nivelado y mesh: azul"
+G4 S4
+M98 P"/sys/lib/led.g" L"calibration"
+echo "8/12 Calibrando: magenta"
+G4 S4
+M98 P"/sys/lib/led.g" L"adjust"
+echo "9/12 Prueba del papel: boquilla blanca, logo magenta"
+G4 S4
+M98 P"/sys/lib/led.g" L"filament"
+echo "10/12 Cambio de filamento: boquilla blanca, logo amarillo"
+G4 S4
+M98 P"/sys/lib/led.g" L"attention"
+echo "11/12 Te necesita (pausa o pregunta): logo amarillo parpadeando"
+G4 S6
+M98 P"/sys/lib/led.g" L"error"
+echo "12/12 Falla: todo rojo parpadeando"
+G4 S6
+
+M98 P"/sys/lib/led.g" S"auto"
+echo "Fin de la demostracion: luces en automatico"

@@ -1,53 +1,72 @@
-; sys/lib/led.g - single place for all LED states
-; Usage: M98 P"/sys/lib/led.g" S"heating"
-; States: standby homing heating action done meshing printing error off
-;         red green blue white super_white
-; LED strip 0 is configured in config.g; global.ledCount = 0 means no strip is connected.
-;   The whole strip shows one colour per state.
+; sys/lib/led.g - tell the status lights what is going on. It only records it: daemon.g paints.
+; Usage: M98 P"/sys/lib/led.g" S"<event or color>" [T<tool>] [D<seconds>]
+;        From the console or a slicer: M1150 S"..." [T<tool>]   (sys/M1150.g)
+;
+; Events from macros (all toolheads). Printing, heating, pause, faults and messages are detected by daemon.g.
+;   "homing" "meshing"     short actions, end with "standby"
+;   "leveling" "calibrating" "filament" "adjust"   longer ones, end with "done" [D<seconds of green>]
+;   "error"                blink red until "auto" or a new print
+;   "auto" / "printing"    back to automatic ("printing" also switches the LED bar off)
+;   "test"                 daemon.g leaves the LEDs alone for D seconds
+; By hand, one toolhead (T) or all: "white" "red" "green" "blue" "off" stay until "auto".
+;   L"<look>" shows any look of daemon.g ("heating", "attention", "layer2"...), for the demo macro.
 
-if !exists(param.S)
-    abort "led.g: missing S parameter (state name)"
+if !exists(global.ledShown)
+    M99                                              ; no status lights configured
+if !exists(param.S) && !exists(param.L)
+    abort "led.g: missing S (event or color) or L (look)"
+if exists(param.T)
+    if param.T < 0 || param.T >= #global.ledManual
+        abort "led.g: there are no lights for tool " ^ param.T
 
-if param.S == "printing"
-    M106 P2 S0                                  ; LED bar off while printing
+var s = exists(param.S) ? param.S : ""
+var look = ""
+var code = -1
+if exists(param.L)
+    set var.look = param.L
+elif var.s == "white" || var.s == "super_white"
+    set var.look = "white"
+elif var.s == "off" || var.s == "red" || var.s == "green" || var.s == "blue"
+    set var.look = var.s
 
-var n = exists(global.ledCount) ? global.ledCount : 0
-if var.n == 0
-    M99                                         ; no Neopixel strip connected
-
-if param.S == "standby"
-    M150 E0 R0 U0 B0 W255 P120 S{var.n} F0      ; Soft white (white channel)
-elif param.S == "homing"
-    M150 E0 R0 U255 B255 W0 P255 S{var.n} F0    ; Cyan
-elif param.S == "heating"
-    M150 E0 R255 U120 B0 W0 P255 S{var.n} F0    ; Orange
-elif param.S == "action"
-    M150 E0 R255 U0 B255 W0 P255 S{var.n} F0    ; Magenta
-elif param.S == "done"
-    M150 E0 R0 U255 B0 W0 P255 S{var.n} F0      ; Green
-elif param.S == "meshing"
-    M150 E0 R0 U0 B255 W0 P255 S{var.n} F0      ; Blue
-elif param.S == "printing"
-    M150 E0 R0 U0 B0 W255 P255 S{var.n} F0      ; Bright white (white channel) to light the print
-elif param.S == "error"
-    ; Flash the strip red 20 times, then leave it solid dim red
-    while iterations < 20
-        M150 E0 R255 U0 B0 W0 P255 S{var.n} F0
-        G4 P400
-        M150 E0 R0 U0 B0 W0 P0 S{var.n} F0
-        G4 P400
-    M150 E0 R255 U0 B0 W0 P120 S{var.n} F0      ; Solid dim red = "come look at me"
-elif param.S == "off"
-    M150 E0 R0 U0 B0 W0 P0 S{var.n} F0
-elif param.S == "red"
-    M150 E0 R255 U0 B0 W0 P255 S{var.n} F0
-elif param.S == "green"
-    M150 E0 R0 U255 B0 W0 P255 S{var.n} F0
-elif param.S == "blue"
-    M150 E0 R0 U0 B255 W0 P255 S{var.n} F0
-elif param.S == "white"
-    M150 E0 R0 U0 B0 W255 P255 S{var.n} F0      ; White channel only
-elif param.S == "super_white"
-    M150 E0 R255 U255 B255 W255 P255 S{var.n} F0   ; White channel + RGB white
+if var.look != ""
+    while iterations < #global.ledLooks
+        if global.ledLooks[iterations] == var.look
+            set var.code = iterations
+    if var.code < 0
+        abort "led.g: unknown look " ^ var.look
+    while iterations < #global.ledManual
+        if !exists(param.T) || param.T == iterations
+            set global.ledManual[iterations] = var.code
+elif var.s == "homing" || var.s == "meshing"
+    set global.ledStep = var.s
+    set global.ledSetAt = state.upTime
+elif var.s == "standby"
+    set global.ledStep = ""
+elif var.s == "leveling" || var.s == "calibrating" || var.s == "filament" || var.s == "adjust"
+    set global.ledTask = var.s
+    set global.ledSetAt = state.upTime
+    set global.ledTaskUntil = state.upTime + (exists(param.D) ? param.D : 7200)
+elif var.s == "done"
+    set global.ledStep = ""
+    set global.ledTask = ""
+    set global.ledDoneUntil = state.upTime + (exists(param.D) ? param.D : 10)
+elif var.s == "error"
+    set global.ledError = true
+elif var.s == "test"
+    set global.ledHoldUntil = state.upTime + (exists(param.D) ? param.D : 120)
+elif var.s == "auto" || var.s == "printing"
+    while iterations < #global.ledManual
+        if !exists(param.T) || param.T == iterations
+            set global.ledManual[iterations] = -1
+    set global.ledStep = ""
+    set global.ledTask = ""
+    set global.ledError = false
+    set global.ledDoneUntil = 0
+    set global.ledHoldUntil = 0
+    if var.s == "printing"
+        M106 P2 S0                                   ; LED bar off while printing
 else
-    echo "led.g: unknown LED state " ^ param.S
+    echo "led.g: unknown state " ^ var.s
+
+set global.ledStamp = global.ledStamp + 1            ; last, so daemon.g sees the new values

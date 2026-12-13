@@ -6,7 +6,7 @@
 ; (H = eddy reading - TAP reading, measured 2026-12-08 with the bed at 60 C).
 ; To measure them again: macro "Probe Offset/Eddy Levelling Test". Fallback: truelevel_tap.g
 
-M98 P"/sys/lib/led.g" S"homing"
+M98 P"/sys/lib/led.g" S"leveling"
 G29 S2                                   ; mesh compensation off
 G28                                      ; fresh home, Z zero with TAP at the centre
 

@@ -1,7 +1,7 @@
 ; pause.g
 ; called when a print is paused
 
-M98 P"/sys/lib/led.g" S"action"         ; LED: Action (magenta)
+; Lights: daemon.g shows "attention" while paused (nozzle white, logo blinking)
 
 ; Remember the print temperature and the part fan for resume.g
 if !exists(global.pausedToolTemp)

@@ -5,7 +5,7 @@
 ; TAP triggers below the bed zero (negative trigger height), and M558 H is counted from the trigger
 ; point. So the dive height is computed as: wanted clearance above the bed - trigger height.
 
-M98 P"/sys/lib/led.g" S"homing"    ; Set LEDs to Cyan/Homing status
+M98 P"/sys/lib/led.g" S"leveling"
 
 ; Only home if axes are not already homed
 if !move.axes[0].homed || !move.axes[1].homed || !move.axes[2].homed

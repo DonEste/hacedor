@@ -1,5 +1,6 @@
 ; One-time setup of the eddy coil (repeat if the coil or its cable changes).
 ; Needs the TAP offset to be set first.
+M98 P"/sys/lib/led.g" S"calibrating"
 G28
 G90
 var x = (move.compensation.probeGrid.mins[0] + move.compensation.probeGrid.maxs[0]) / 2 - sensors.probes[1].offsets[0]
@@ -11,4 +12,5 @@ M558.2 K1 S-1                            ; find the drive level (repeat the macr
 M558.2 K1                                ; report it
 M558.2 K1 S14 R219547                    ; back to the value of config.g until you change it there
 G1 Z10 F600
+M98 P"/sys/lib/led.g" S"done"
 echo "Copy the reported S and R values into the M558.2 line of config.g"
