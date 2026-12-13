@@ -1,0 +1,52 @@
+; LEDs Color Test - the 2 Neopixels on the toolhead board (strip E0 = 124.rgbled, defined in config.g)
+; Each step holds 3 s and says in the console what you should see. LED 1 is the first one in the chain.
+; If the colours do not match the text:
+;   "rojo" shows one red and one blue  -> they are RGB, not RGBW: change T2 to T1 in config.g
+;   "rojo" shows green                 -> the LEDs use another colour order
+
+if job.duration != null
+    abort "LEDs test: not during a print"
+if !exists(global.ledCount) || global.ledCount < 2
+    abort "LEDs test: global.ledCount must be 2 (see config.g)"
+
+var p = 96                  ; brightness 0-255: enough to judge the colour without dazzling
+var hold = 3000             ; ms per step
+
+echo "1/8: los dos en ROJO"
+M150 E0 R255 U0 B0 W0 P{var.p} S2 F0
+G4 P{var.hold}
+
+echo "2/8: los dos en VERDE"
+M150 E0 R0 U255 B0 W0 P{var.p} S2 F0
+G4 P{var.hold}
+
+echo "3/8: los dos en AZUL"
+M150 E0 R0 U0 B255 W0 P{var.p} S2 F0
+G4 P{var.hold}
+
+echo "4/8: los dos en BLANCO, usando solo el canal blanco (W)"
+M150 E0 R0 U0 B0 W255 P{var.p} S2 F0
+G4 P{var.hold}
+
+echo "5/8: los dos en BLANCO, mezclando rojo, verde y azul"
+M150 E0 R255 U255 B255 W0 P{var.p} S2 F0
+G4 P{var.hold}
+
+echo "6/8: LED 1 ROJO y LED 2 AZUL"
+M150 E0 R255 U0 B0 W0 P{var.p} S1 F1
+M150 E0 R0 U0 B255 W0 P{var.p} S1 F0
+G4 P{var.hold}
+
+echo "7/8: LED 1 apagado y LED 2 VERDE"
+M150 E0 R0 U0 B0 W0 P0 S1 F1
+M150 E0 R0 U255 B0 W0 P{var.p} S1 F0
+G4 P{var.hold}
+
+echo "8/8: el brillo sube y baja"
+while iterations <= 40
+    var level = iterations <= 20 ? iterations * 10 : (40 - iterations) * 10
+    M150 E0 R255 U255 B255 W0 P{var.level} S2 F0
+    G4 P150
+
+M150 E0 R0 U0 B0 W0 P0 S2 F0
+echo "Fin de la prueba: los dos apagados"

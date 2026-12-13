@@ -109,11 +109,11 @@ M570 H1 P4 T15
 ; Miscellaneous
 M501                                                                ; load saved parameters from non-volatile memory
 T0                                                                  ; select first tool
-; Neopixels: none connected for now. To enable a strip, uncomment its M950 line and set global.ledCount
-;M950 E0 C"124.rgbled" T2 U3                                        ; Dragonburner Neopixels (3 x RGBW)
+; Neopixels: 2 on the toolhead board (Dragonburner). Test them with the macro "LEDs Color Test"
+M950 E0 C"124.rgbled" T2 U2                                         ; 2 toolhead Neopixels, RGBW (T1 if they are RGB only)
 ;M950 E0 C"io3.out" T2 U25                                          ; 25-LED RGBW strip on IO_3 (ledCount = 25)
 if !exists(global.ledCount)
-    global ledCount = 0                                             ; LEDs on strip 0 (0 = none), used by sys/lib/led.g
+    global ledCount = 2                                             ; LEDs on strip 0 (0 = none), used by sys/lib/led.g
 
 ; Filament monitor: not installed on the new carriage. When fitted, set global.filamentSensor = true
 ; and update the pin in sys/lib/filament_sensor.g (e.g. "124.io2.in")

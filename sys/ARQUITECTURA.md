@@ -90,7 +90,7 @@ Si cambias el cableado o `config.g`, actualiza este documento.
 | `124.io1.in` | Sensor **TAP**. Lee 0 en reposo y 1 al levantarse la boquilla |
 | `124.io0.in` | Libre |
 | `124.io2.in` | Libre (previsto para el sensor de filamento) |
-| `124.rgbled` | Libre (Neopixels del Dragonburner, desconectados) |
+| `124.rgbled` | 2 Neopixels del Dragonburner (tira 0, `M950 E0`; prueba: macro `LEDs Color Test`) |
 | `124.i2c.ldc1612` | Bobina eddy integrada |
 | Acelerómetro | Integrado (orientación `I16`) |
 
@@ -184,9 +184,9 @@ PETG calibrado el 2026-12-08: 245 °C la primera capa y 240 el resto, flujo 0,97
   - **Step 1** muestra Z 3 mm más alto que lo real, para poder bajar con los botones de DWC.
   - **Eddy Drive Level**: busca el nivel de la bobina y lo informa; para usarlo hay que copiarlo a la línea
     `M558.2` de `config.g`.
-- Otras macros: LEDs On / Off, Move To Front, Filament Sensor On / Off (sin efecto hasta instalar el sensor).
-- Sensor de filamento y Neopixels: soporte listo pero desactivado (`global.filamentSensor`,
-  `global.ledCount` y líneas comentadas en `config.g`).
+- Otras macros: LEDs On / Off, LEDs Color Test, Move To Front, Filament Sensor On / Off (sin efecto hasta instalar el sensor).
+- Neopixels del cabezal: activos (`global.ledCount = 2`); `sys/lib/led.g` pone un color según el estado de la impresora.
+- Sensor de filamento: soporte listo pero desactivado (`global.filamentSensor` y líneas comentadas en `config.g`).
 
 ## 8. Cuidados
 
