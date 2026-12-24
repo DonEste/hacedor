@@ -120,6 +120,7 @@ if !exists(global.ledStripOfTool)
     global ledStripOfTool = {0, -1}                                 ; strip (M950 E) of each tool, -1 = none
     global ledNozzleCount = 2                                       ; the first ones light the nozzle, the rest are logo
     global ledBrightness = 255                                      ; 0-255, applies to every color
+    global ledLogoWhite = 50                                        ; 0-255, the logo while white (it faces your eyes)
     global ledLogoLayer = 2                                         ; print layer where the logo turns red
     global ledPrintLayer = 3                                        ; print layer where everything turns red
     global ledDoneSeconds = 600                                     ; how long it stays green after a print

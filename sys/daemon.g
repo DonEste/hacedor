@@ -4,7 +4,7 @@
 ; After editing this file, run in the console:  set global.daemonReload = true   (or restart the printer)
 ; Settings are in config.g (global.led...). Macros talk to the lights through sys/lib/led.g.
 ;
-; In SBC mode every line executed here costs about 8 ms, so: an idle pass only asks "did anything change?",
+; In SBC mode every line executed here costs several milliseconds, so: an idle pass only asks "did anything change?",
 ; the colors are worked out only when it did, and an animation frame is just a few lines.
 ; All variables are declared before the loop (the firmware does not free them reliably between passes).
 
@@ -30,6 +30,18 @@ var nozzle = {var.W, var.W, var.R, var.O, var.G, var.G, var.C, var.B, var.M, var
 var logo   = {var.W, var.R, var.R, var.O, var.G, var.G, var.C, var.B, var.M, var.M, var.A, var.A, var.R, var.X, var.R, var.G, var.B}
 var anim   = {0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 3, 2, 0, 0, 0, 0}        ; 1 breathe, 2 blink, 3 blink the logo
 
+; BREATHING CURVE: 48 levels from off to full. The LEDs dim linearly but the eye does not: near off one step is a big
+; jump, near full ten steps are hardly seen. So equal steps of perceived lightness (CIE 1931) become small steps at the
+; bottom and big ones at the top; the two ends are slightly rounded. A new global.ledBrightness needs a daemon reload.
+var curve = vector(48, 0)
+var x = 0
+var l = 0
+var top = exists(global.ledBrightness) ? global.ledBrightness : 255
+while iterations < #var.curve
+    set var.x = iterations / (#var.curve - 1)
+    set var.l = 100 * (0.6 * var.x + 0.4 * (1 - cos(pi * var.x)) / 2)                  ; lightness 0..100
+    set var.curve[iterations] = floor(var.top * (var.l <= 8 ? var.l / 903.3 : (var.l + 16) * (var.l + 16) * (var.l + 16) / 1560896) + 0.5)
+
 var nextFan = 0
 var now = 0
 var sig = ""
@@ -52,17 +64,19 @@ var hot = false                     ; something is heating up
 var wasHot = false
 var readyUntil = 0
 var heating = vector(8, false)      ; per tool: its hotend or the bed is heating up
+var watch = -1                      ; the heater furthest from its target: when it gets there, look again
+var goal = 0
+var gap = 0
 var code = vector(8, -1)            ; look of each tool's strip, -1 = leave it alone
 var sent = vector(8, -1)            ; steady look last sent to each strip
+var bs = vector(8, 0)               ; the strips that are breathing
+var nb = 0                          ; how many
 var strip = 0
 var i = 0
 var c = 0
 var moving = false                  ; some strip is animated
-var breathing = false
-var frame = 0
 var on = false
 var level = 0
-var logoLevel = 0
 
 while !global.daemonReload
     if state.upTime >= var.nextFan
@@ -79,7 +93,7 @@ while !global.daemonReload
     while iterations < #heat.heaters
         set var.sig = var.sig ^ heat.heaters[iterations].state ^ heat.heaters[iterations].active
 
-    if var.sig != var.lastSig || var.now >= var.wake || var.moving
+    if var.sig != var.lastSig || var.now >= var.wake || (var.moving && var.nb == 0)
         set var.lastSig = var.sig
         set var.printing = job.duration != null && state.status != "simulating"
         set var.layer = var.printing && job.layer != null ? job.layer : 0
@@ -109,6 +123,9 @@ while !global.daemonReload
         set var.warm = var.target > 30 && heat.heaters[var.hn].current > var.target - 4
         set var.bedHot = heat.heaters[var.hn].current < var.target - 3
         set var.hot = var.bedHot
+        set var.watch = var.bedHot ? var.hn : -1
+        set var.goal = var.target - 3
+        set var.gap = var.bedHot ? var.target - heat.heaters[var.hn].current : 3
         while iterations < #tools
             set var.hn = tools[iterations].heaters[0]
             set var.hs = heat.heaters[var.hn].state
@@ -118,13 +135,17 @@ while !global.daemonReload
             set var.warm = var.warm || (var.target > 30 && heat.heaters[var.hn].current > var.target - 4)
             set var.heating[iterations] = var.bedHot || heat.heaters[var.hn].current < var.target - 3
             set var.hot = var.hot || var.heating[iterations]
+            if var.target - heat.heaters[var.hn].current > var.gap
+                set var.watch = var.hn
+                set var.goal = var.target - 3
+                set var.gap = var.target - heat.heaters[var.hn].current
 
         if var.wasHot && !var.hot && var.warm && !var.printing
             set var.readyUntil = var.now + 20       ; "ready": heating has just finished outside a print
         set var.wasHot = var.hot
 
         set var.moving = false
-        set var.breathing = false
+        set var.nb = 0
         while iterations < #tools && iterations < #global.ledStripOfTool
             set var.i = iterations
             ; WHAT TO SHOW: each line overrides the ones above it
@@ -152,38 +173,52 @@ while !global.daemonReload
                     set global.ledShown[var.i] = global.ledLooks[var.c]
                     if var.anim[var.c] > 0
                         set var.moving = true
-                        set var.breathing = var.breathing || var.anim[var.c] == 1
                         set var.sent[var.i] = -1
+                        if var.anim[var.c] == 1
+                            set var.bs[var.nb] = var.strip
+                            set var.nb = var.nb + 1
                     elif var.c != var.sent[var.i]
                         M150 E{var.strip} R{var.nozzle[var.c][0]} U{var.nozzle[var.c][1]} B{var.nozzle[var.c][2]} W{var.nozzle[var.c][3]} P{global.ledBrightness} S{global.ledNozzleCount} F1
-                        M150 E{var.strip} R{var.logo[var.c][0]} U{var.logo[var.c][1]} B{var.logo[var.c][2]} W{var.logo[var.c][3]} P{global.ledBrightness} S{global.ledCount - global.ledNozzleCount} F0
+                        ; a white logo (look 0) is dimmed: it shines straight into your eyes
+                        M150 E{var.strip} R{var.logo[var.c][0]} U{var.logo[var.c][1]} B{var.logo[var.c][2]} W{var.logo[var.c][3]} P{var.c == 0 ? global.ledLogoWhite : global.ledBrightness} S{global.ledCount - global.ledNozzleCount} F0
                         set var.sent[var.i] = var.c
 
+        if var.nb > 0                               ; while something breathes, a strip that would blink stays lit
+            while iterations < #tools && iterations < #global.ledStripOfTool
+                set var.c = var.code[iterations]
+                if var.c >= 0 && var.anim[var.c] > 1
+                    set var.strip = global.ledStripOfTool[iterations]
+                    M150 E{var.strip} R{var.nozzle[var.c][0]} U{var.nozzle[var.c][1]} B{var.nozzle[var.c][2]} W{var.nozzle[var.c][3]} P{global.ledBrightness} S{global.ledNozzleCount} F1
+                    M150 E{var.strip} R{var.logo[var.c][0]} U{var.logo[var.c][1]} B{var.logo[var.c][2]} W{var.logo[var.c][3]} P{global.ledBrightness} S{global.ledCount - global.ledNozzleCount} F0
+
         set var.wake = var.now + 3600
-        if global.ledStep != "" || global.ledTask != "" || var.now < global.ledHoldUntil
+        if var.now < global.ledHoldUntil || (!var.moving && (global.ledStep != "" || global.ledTask != ""))
             set var.wake = var.now + 1
         if var.now < var.readyUntil
             set var.wake = min(var.wake, var.readyUntil)
         if var.now < global.ledDoneUntil
             set var.wake = min(var.wake, global.ledDoneUntil)
 
-    if var.moving
-        ; one breath (12 frames, about 2.5 s) or two blinks, then look around again (at the dim point)
-        set var.frame = 0
-        while var.frame < (var.breathing ? 12 : 4)
-            set var.on = mod(var.frame, var.breathing ? 6 : 2) < (var.breathing ? 3 : 1)
-            set var.level = floor(global.ledBrightness * (0.08 + 0.92 * (1 - abs(6 - var.frame) / 6)))
+    if var.nb > 0
+        ; BREATHING: one cycle off - full - off, about 3.4 s. Only "heating" breathes, so its orange is written here as
+        ; numbers: every {expression} costs time, and the frame rate (about 28 per second) is what makes it smooth
+        while iterations < 94
+            set var.level = var.curve[47 - abs(iterations - 47)]
+            while iterations < var.nb
+                M150 E{var.bs[iterations]} R255 U90 B0 W0 P{var.level} S{global.ledCount} F0
+        if var.watch >= 0 && heat.heaters[var.watch].current >= var.goal
+            set var.wake = 0                        ; it got there: look again
+    elif var.moving
+        ; BLINKING: two blinks, then look around again
+        while iterations < 4
+            set var.on = mod(iterations, 2) == 0
             while iterations < #tools && iterations < #global.ledStripOfTool
                 set var.c = var.code[iterations]
-                if var.c >= 0 && var.anim[var.c] > 0
+                if var.c >= 0 && var.anim[var.c] > 1
                     set var.strip = global.ledStripOfTool[iterations]
-                    set var.logoLevel = var.anim[var.c] == 1 ? var.level : (var.on ? global.ledBrightness : 0)
-                    if var.anim[var.c] == 3                 ; only the logo blinks
-                        M150 E{var.strip} R{var.nozzle[var.c][0]} U{var.nozzle[var.c][1]} B{var.nozzle[var.c][2]} W{var.nozzle[var.c][3]} P{global.ledBrightness} S{global.ledNozzleCount} F1
-                        M150 E{var.strip} R{var.logo[var.c][0]} U{var.logo[var.c][1]} B{var.logo[var.c][2]} W{var.logo[var.c][3]} P{var.logoLevel} S{global.ledCount - global.ledNozzleCount} F0
-                    else                                    ; the whole strip, one command per frame
-                        M150 E{var.strip} R{var.logo[var.c][0]} U{var.logo[var.c][1]} B{var.logo[var.c][2]} W{var.logo[var.c][3]} P{var.logoLevel} S{global.ledCount} F0
-            set var.frame = var.frame + 1
-            G4 P{var.breathing ? 20 : 450}          ; in daemon.g a dwell does not stop motion
+                    set var.level = var.on ? global.ledBrightness : 0
+                    M150 E{var.strip} R{var.nozzle[var.c][0]} U{var.nozzle[var.c][1]} B{var.nozzle[var.c][2]} W{var.nozzle[var.c][3]} P{var.anim[var.c] == 3 ? global.ledBrightness : var.level} S{global.ledNozzleCount} F1
+                    M150 E{var.strip} R{var.logo[var.c][0]} U{var.logo[var.c][1]} B{var.logo[var.c][2]} W{var.logo[var.c][3]} P{var.level} S{global.ledCount - global.ledNozzleCount} F0
+            G4 P450                                 ; in daemon.g a dwell does not stop motion
     else
         G4 P{var.printing && var.layer > 0 ? 1000 : 400}

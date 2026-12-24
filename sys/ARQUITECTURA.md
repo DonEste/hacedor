@@ -193,11 +193,12 @@ PETG calibrado el 2026-12-08: 245 °C la primera capa y 240 el resto, flujo 0,97
 ## 8. Luces de estado
 
 Cada cabezal tiene 3 Neopixels RGBW en serie: **el LED 1 y el 2 apuntan a la boquilla** y **el LED 3 es el
-logo** (arriba). Se encienden en blanco al encender la impresora y después muestran lo que está haciendo.
+logo** (arriba). Se encienden en blanco al encender la impresora y después muestran lo que está haciendo. El logo en
+blanco va **atenuado** (`ledLogoWhite`), porque apunta a los ojos; con cualquier otro color va al máximo.
 
 | Qué está pasando | Boquilla (LED 1 y 2) | Logo (LED 3) |
 |---|---|---|
-| Reposo, inicio y primera capa | blanco total (RGB + W) | blanco total |
+| Reposo, inicio y primera capa | blanco total (RGB + W) | blanco atenuado |
 | Capa 2 | blanco | **rojo** |
 | Capa 3 en adelante (imprimiendo) | **rojo** | **rojo** |
 | Calentando la cama o la boquilla (fuera de las capas) | naranjo respirando | naranjo respirando |
@@ -234,12 +235,19 @@ nueva impresión), **LEDs Demo** (recorre los estados, sin mover ni calentar) y 
   pinta**. Las macros solo avisan: `M98 P"/sys/lib/led.g" S"homing"` … `S"standby"` (ver el encabezado de `led.g`).
 - La capa sale de las marcas `;LAYER_CHANGE` que Orca escribe en el archivo. Un archivo sin esas marcas
   se queda en blanco durante toda la impresión.
-- Ajustes en `config.g`: `ledBrightness`, `ledLogoLayer`, `ledPrintLayer`, `ledDoneSeconds`. Los colores de
-  cada estado están en las tablas `nozzle` y `logo` de `daemon.g`.
+- Ajustes en `config.g`: `ledBrightness`, `ledLogoWhite` (logo en blanco, 0 a 255; 50 se ve más o menos a media
+  intensidad), `ledLogoLayer`, `ledPrintLayer`, `ledDoneSeconds`. Los colores de cada estado están en las tablas
+  `nozzle` y `logo` de `daemon.g`.
+- **Respiración:** sube de apagado al máximo y vuelve a apagarse, unos 3,5 s por ciclo, sin pausas. El firmware
+  aplica el brillo de forma lineal y el ojo no: cerca de apagado un paso se nota mucho y cerca del máximo casi nada.
+  Por eso `daemon.g` calcula al arrancar una curva de 48 niveles (luminosidad CIE 1931). Un cambio de
+  `ledBrightness` afecta a la respiración al recargar `daemon.g`. Con dos cabezales respirando a la vez cada ciclo
+  tarda más.
 - Después de editar `daemon.g`: `set global.daemonReload = true`.
-- Un cambio tarda hasta 1,5 s en verse. No frena los motores. En modo SBC cada línea de `daemon.g` cuesta
-  unos 8 ms, así que el bucle está escrito para ejecutar pocas: en reposo usa cerca del 3 % de un núcleo de la
-  Raspberry y respirando cerca del 25 %. Conviene mantenerlo así si se le agregan cosas.
+- Un cambio tarda hasta 1,5 s en verse, o hasta una respiración completa mientras calienta. No frena los motores.
+  En modo SBC cada línea de `daemon.g` cuesta unos milisegundos, así que el bucle está escrito para ejecutar pocas:
+  en reposo usa cerca del 3 % de un núcleo de la Raspberry; respirando usa más (un bucle de prueba más rápido llegó
+  al 42 %). Conviene mantenerlo así si se le agregan cosas.
 
 ### Segundo cabezal (cuando se instale)
 
@@ -253,6 +261,9 @@ Por decidir entonces: si el cabezal estacionado debe quedar apagado o tenue mien
 
 ## 9. Cuidados
 
+- **La alimentación de la Raspberry va justa:** el registro muestra avisos de bajo voltaje (`Undervoltage detected`)
+  desde antes de las luces de estado, y aparecen también con más carga de procesador. Conviene revisar su fuente de
+  5 V y el cable. Se consulta con `vcgencmd get_throttled` (distinto de `0x0` = hubo avisos).
 - Apaga con el botón de apagado de DWC (*Shut down*) y espera antes de cortar la corriente. Un corte
   brusco ya dejó archivos vacíos en la tarjeta una vez.
 - No reinicies (`M999`) ni apagues con una impresión en curso o calentadores encendidos.
