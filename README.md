@@ -41,6 +41,7 @@ hacedor/
 ├── macros/                  # Macros shown in DWC (LEDs on/off/demo/test, filament sensor, probe offset...)
 │   ├── Motors/              # X/Y motor mode: silent only (default), strong only, automatic (experiments only)
 │   └── Calibration/         # Resonance and speed/acceleration tests (they move the head)
+├── calibration/             # Why the speeds, accelerations and motor modes are what they are: report, data, tools
 └── orca/                    # OrcaSlicer custom G-code: start, end, layer change, pause (see orca/README.md)
 ```
 
@@ -102,6 +103,21 @@ power-on and then show what the printer is doing.
 
 ---
 
+## 🎯 Calibration
+
+Why the printer is set the way it is, with the method, the measurements and a spreadsheet:
+**[calibration/](calibration/README.md)** (in Spanish).
+
+| X/Y motors | Silencioso and Normal | Rapido |
+|---|---|---|
+| Driver mode (never switches while moving) | stealthChop | spreadCycle |
+| Max speed per motor | 170 mm/s | 400 mm/s |
+| Max acceleration | 12000 mm/s² | 12000 mm/s² |
+
+Measured with 1300 mA on X/Y; a different motor current has to be tested again.
+
+---
+
 ## 🚀 How to Apply Configs
 
 To deploy these configurations to your printer:
@@ -118,6 +134,7 @@ Alternatively, for offline setup, copy the files directly onto the printer's SD 
 
 * `sys/SBCC_Config.json`: contains the SBC's API key.
 * `sys/dwc-cache.json`, `sys/log.log`, `sys/heightmap.csv`, `sys/accelerometer/`: machine-generated data.
+* The calibration audio and run logs (about 800 MB); the measurements taken from them are in `calibration/datos/`.
 
 ---
 
