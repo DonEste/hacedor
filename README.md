@@ -97,7 +97,7 @@ brightness with any color.
 * **Settings:** brightness, the dimmed logo white (`ledLogoWhite`), layer numbers and the green time are globals in `sys/config.g`; colors are the `nozzle` and
   `logo` tables in `daemon.g`.
 * **Breathing:** about 3.5 s per cycle, on a perceptual (CIE 1931) curve, because the LEDs dim linearly and eyes do not.
-* **Cost (SBC mode, Pi 3B+):** about 3 % of one core when idle, more while breathing (a faster test loop reached 42 %).
+* **Cost (SBC mode, Pi 3B+):** about 3 % of one core when idle, 32 to 40 % while breathing.
   A change shows within 1.5 s, or within one breath while heating. Motion is not paused.
 * **Second toolhead:** uncomment the `M950 E1` line in `config.g`, set `ledStripOfTool = {0, 1}` and wait for the third
   CAN board at startup. Details (in Spanish) in [sys/ARQUITECTURA.md](sys/ARQUITECTURA.md), section 8.

@@ -246,8 +246,8 @@ nueva impresión), **LEDs Demo** (recorre los estados, sin mover ni calentar) y 
 - Después de editar `daemon.g`: `set global.daemonReload = true`.
 - Un cambio tarda hasta 1,5 s en verse, o hasta una respiración completa mientras calienta. No frena los motores.
   En modo SBC cada línea de `daemon.g` cuesta unos milisegundos, así que el bucle está escrito para ejecutar pocas:
-  en reposo usa cerca del 3 % de un núcleo de la Raspberry; respirando usa más (un bucle de prueba más rápido llegó
-  al 42 %). Conviene mantenerlo así si se le agregan cosas.
+  en reposo usa cerca del 3 % de un núcleo de la Raspberry y respirando entre 32 y 40 %. Conviene mantenerlo así si
+  se le agregan cosas.
 
 ### Segundo cabezal (cuando se instale)
 
