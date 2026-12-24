@@ -71,15 +71,16 @@ Define the movements, endstop triggers, and Z-probe behaviors to safely referenc
 
 ## 💡 Status lights
 
-Each toolhead has 3 RGBW Neopixels: **LEDs 1 and 2 light the nozzle, LED 3 is the logo**. They are full white from
-power-on and then show what the printer is doing.
+Each toolhead has 3 RGBW Neopixels: **LEDs 1 and 2 light the nozzle, LED 3 is the logo**. They are white from
+power-on and then show what the printer is doing. The logo is **dimmed while white** (it faces your eyes) and full
+brightness with any color.
 
 | Situation | Nozzle | Logo |
 |---|---|---|
-| Idle, print start and layer 1 | full white | full white |
+| Idle, print start and layer 1 | full white | dim white |
 | Layer 2 | full white | red |
 | Layer 3 onwards | red | red |
-| Heating (outside the print layers) | breathing orange | breathing orange |
+| Heating (outside the print layers) | breathing orange, off to full and back | breathing orange |
 | Temperature reached (20 s), print finished (10 min) | green | green |
 | Homing | cyan | cyan |
 | Gantry levelling and bed mesh | blue | blue |
@@ -93,10 +94,11 @@ power-on and then show what the printer is doing.
   Macros: **LEDs On / Off / Demo / Color Test**.
 * **How it works:** `sys/daemon.g` watches the object model and is the only painter; macros just announce what they are
   doing through `sys/lib/led.g`. The layer comes from the `;LAYER_CHANGE` comments of the sliced file.
-* **Settings:** brightness, layer numbers and the green time are globals in `sys/config.g`; colors are the `nozzle` and
+* **Settings:** brightness, the dimmed logo white (`ledLogoWhite`), layer numbers and the green time are globals in `sys/config.g`; colors are the `nozzle` and
   `logo` tables in `daemon.g`.
-* **Cost (SBC mode, Pi 3B+):** about 3 % of one core when idle, about 25 % while breathing. A change shows within 1.5 s.
-  Motion is not paused.
+* **Breathing:** about 3.5 s per cycle, on a perceptual (CIE 1931) curve, because the LEDs dim linearly and eyes do not.
+* **Cost (SBC mode, Pi 3B+):** about 3 % of one core when idle, 32 to 40 % while breathing.
+  A change shows within 1.5 s, or within one breath while heating. Motion is not paused.
 * **Second toolhead:** uncomment the `M950 E1` line in `config.g`, set `ledStripOfTool = {0, 1}` and wait for the third
   CAN board at startup. Details (in Spanish) in [sys/ARQUITECTURA.md](sys/ARQUITECTURA.md), section 8.
 
