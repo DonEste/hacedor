@@ -18,4 +18,5 @@ if !exists(global.ledShown)
 while iterations < #global.ledStripOfTool
     var strip = global.ledStripOfTool[iterations]
     if var.strip >= 0 && var.strip < #ledStrips && ledStrips[var.strip] != null
-        M150 E{var.strip} R255 U255 B255 W255 P{global.ledBrightness} S{global.ledCount} F0
+        M150 E{var.strip} R255 U255 B255 W255 P{global.ledBrightness} S{global.ledNozzleCount} F1
+        M150 E{var.strip} R255 U255 B255 W255 P{global.ledLogoWhite} S{global.ledCount - global.ledNozzleCount} F0

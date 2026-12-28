@@ -16,7 +16,7 @@ echo "3/12 Imprimiendo (capa 3 en adelante): todo rojo"
 G4 S4
 M98 P"/sys/lib/led.g" L"heating"
 echo "4/12 Calentando: naranjo respirando"
-G4 S6
+G4 S10
 M98 P"/sys/lib/led.g" L"ready"
 echo "5/12 Listo / impresion terminada: verde"
 G4 S4
