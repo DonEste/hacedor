@@ -1,0 +1,5 @@
+audio/
+*.log
+__pycache__/
+STOP
+measurements-dry.csv

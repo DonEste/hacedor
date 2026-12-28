@@ -54,7 +54,7 @@ Si cambias el cableado o `config.g`, actualiza este documento.
 | 0.3 | Z | adelante izquierda | S0 | 900 mA | 400 |
 | 0.5 | X (CoreXY) | por confirmar | S1 | 1300 mA | 80 |
 | 0.6 | Y (CoreXY) | por confirmar | S0 | 1300 mA | 80 |
-| 124.0 | Extrusor Sherpa Micro (en el cabezal) | cabezal | S1 | 650 mA | **572** (calibrado con 100 mm) |
+| 124.0 | Extrusor Sherpa Micro (en el cabezal) | cabezal | S1 | 650 mA | **558** (calibrado con 100 mm) |
 
 - En CoreXY, los motores 0.5 y 0.6 se mueven **juntos** tanto en X como en Y.
 - Para saber dónde está el motor 0.5: `G91`, luego `G1 H2 X10 F1500`, luego `G90`. El motor que gira
@@ -142,6 +142,8 @@ PETG calibrado el 2026-12-08: 245 °C la primera capa y 240 el resto, flujo 0,97
 
 ### Velocidad y aceleración X/Y (medido el 2026-12-08 y 09)
 
+Por qué cada valor, cómo se midió y todos los datos: [calibration/](../calibration/README.md).
+
 - En `config.g` (modo silencioso fijo): **170 mm/s por motor, 12000 mm/s², jerk 9 mm/s**, impresión 5500 y viaje 8000. El proceso Rapido sube a 400 mm/s en spreadCycle fijo. Orca tiene los límites de 400 mm/s.
 - Motores X/Y con **un modo fijo, sin cambio de modo mientras se mueve** (decidido el 2026-12-11): el modo automático
   (`V94`, cambia a ~96 mm/s de motor) cruzaba el umbral unas mil veces por minuto en una impresión y hacía ruidos raros y
@@ -154,7 +156,7 @@ PETG calibrado el 2026-12-08: 245 °C la primera capa y 240 el resto, flujo 0,97
 - Ruido: el silencioso tiene una resonancia fuerte entre 50 y 65 mm/s **de motor** (1 g); en una diagonal un motor va
   1,41 veces más rápido que el cabezal, así que a 45 mm/s de cabezal ya entra. Pasa de 180 mm/s: +9 dB, 190: +14 dB y
   1,2 g, 210: chilla. Por eso el tope silencioso es 170. El fuerte (spreadCycle) suena en 8–20 kHz con un pico en
-  12–16 kHz, incluso parado, y no hay ajuste del chopper que lo quite (ver `cal_mic/informe/Analisis_y_plan_modos_fijos.md`).
+  12–16 kHz, incluso parado, y no hay ajuste del chopper que lo quite (ver [calibration/ANALISIS_MODOS.md](../calibration/ANALISIS_MODOS.md)).
 - Macros `Motors/`: **1 - Silent only (default)** (170 mm/s), **2 - Strong only** (400 mm/s) y **3 - Automatic (not for
   printing)**, solo para experimentos. Anotan el modo en `global.motorMode`.
 - El G-code de inicio de Orca llama `sys/lib/print_motors.g`: con el proceso **Rapido** (`S2`) imprime en spreadCycle
